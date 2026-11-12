@@ -16,6 +16,8 @@ import sys
 import time
 from pathlib import Path
 
+from .control import control_socket_path
+
 
 def _descendants(pid: int) -> set[int]:
     found: set[int] = set()
@@ -74,8 +76,9 @@ def own(command: list[str], directory: Path) -> int:
     if libc.prctl(36, 1, 0, 0, 0) != 0:  # PR_SET_CHILD_SUBREAPER
         raise OSError(ctypes.get_errno(), "cannot establish task-family ownership")
     control = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
-    control.bind(str(directory / "control"))
-    os.chmod(directory / "control", 0o600)
+    control_path = control_socket_path(directory, "owner")
+    control.bind(str(control_path))
+    os.chmod(control_path, 0o600)
     control.settimeout(0.05)
     environment = os.environ.copy()
     for key in ("LOCALFLOW_INTERNAL_MODE", "LOCALFLOW_PROCESS_OWNER"):
@@ -86,6 +89,7 @@ def own(command: list[str], directory: Path) -> int:
         (directory / "ready.tmp").write_text(json.dumps({"error": str(exc)}))
         (directory / "ready.tmp").replace(directory / "ready")
         control.close()
+        control_path.unlink(missing_ok=True)
         return 127
     # External controller signals must not kill the owner before it reaps children.
     requested = 0
@@ -140,6 +144,7 @@ def own(command: list[str], directory: Path) -> int:
                     break
                 time.sleep(0.02)
         control.close()
+        control_path.unlink(missing_ok=True)
     code = status if status is not None else 127
     if code < 0:
         if -code != signal.SIGKILL:

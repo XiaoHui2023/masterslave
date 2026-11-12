@@ -84,3 +84,9 @@ No mock-only result can satisfy a target-platform metric.
 - 完成文件不能覆盖仍存活的 owner；命令退出后仍有子进程时继续等待整个任务单元。
 - systemctl kill 使用旧版兼容的 --kill-who；collect 与 Type=exec 按本机版本选择。发信号失败记录具体错误并继续升级，最终清空未证实不得宣称结束。
 - tools/reproduce_crash_recovery.py 通过真实 HTTP 验证最终制品五场景，CI 覆盖 Ubuntu20.04/22.04/24.04。boot 场景是代次故障注入，不是物理断电证据。
+
+## 冻结长期运行资源
+
+- loader资源由实例cache/bundles租约持有，不能长期依赖系统tmp；初始bootstrap短暂解包与实际服务进程分别验路径。子任务独立loader必须重置PyInstaller环境并拥有独立租约。
+- per-loader TMPDIR各不相同，控制socket地址不能由该变量决定；优先/run/user，fallback用用户私有cache IPC，按实例hash隔离并随终态保留清理。
+- 冻结入口HTML只有一份有界快照；最终三LTS工具reproduce_runtime_storage.py覆盖入口丢失、assets、revision、新任务、500刷新RSS/FD和4次重启缓存。加速测试不能称物理长期实机测试。

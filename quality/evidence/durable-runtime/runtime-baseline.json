@@ -1,0 +1,9 @@
+{
+  "binary_sha256": "f3b7b3fe50ce8aaac9249304ac2221be8cb19629363d56943b74310580584959",
+  "scenario": "runtime",
+  "passed": false,
+  "physical_long_term_soak": false,
+  "web_index": "/tmp/_MEI000000c0OaCGSf/frontend/dist/index.html",
+  "private_runtime": false,
+  "error": "HTTPError: HTTP Error 500: Internal Server Error"
+}

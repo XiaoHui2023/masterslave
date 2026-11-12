@@ -1,0 +1,27 @@
+{
+  "binary_sha256": "f85e6b6c89fcd58367d30a62f392c0e55e84f0ecb6095fa66c0935c5bb3e90d4",
+  "scenario": "runtime",
+  "passed": true,
+  "physical_long_term_soak": false,
+  "web_index": "/home/localflow/localflow-runtime-probe-azo33q5w/state/cache/bundles/run-alk_am_z/_MEI000005f8QPidSP/frontend/dist/index.html",
+  "private_runtime": true,
+  "new_task_after_fault": "succeeded",
+  "refreshes": 500,
+  "usage_before": {
+    "rss": 68714496,
+    "fds": 22
+  },
+  "usage_after": {
+    "rss": 68747264,
+    "fds": 22
+  },
+  "restarts": 4,
+  "cache_cycle_bytes": [
+    51847885,
+    51847885,
+    51847885,
+    51847885
+  ],
+  "cache_after_exit_bytes": 0,
+  "product_assertions_before_cleanup": true
+}

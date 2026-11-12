@@ -475,3 +475,23 @@ def test_openapi_schema_is_only_available_to_administrator(
     assert "/api/v1/config/files/{path}/plan" in schema["paths"]
     assert "/api/v1/config/files/{path}/move" in schema["paths"]
     assert "/api/v1/openapi" not in schema["paths"]
+
+
+def test_frozen_spa_survives_removed_unpack_index(root, tmp_path, monkeypatch):
+    import sys
+    dist = tmp_path / "unpacked"
+    (dist / "assets").mkdir(parents=True)
+    (dist / "index.html").write_text("<main>durable app</main>", encoding="utf-8")
+    monkeypatch.setenv("LOCALFLOW_WEB_DIST", str(dist))
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    settings = Settings(execution=ExecutionSettings(backend="subprocess"))
+    app = create_app(root, settings=settings, start_scheduler=False)
+    with TestClient(app, raise_server_exceptions=False) as browser:
+        assert browser.get("/").status_code == 200
+        revision = browser.get("/api/v1/system/ui-revision").json()
+        (dist / "index.html").unlink()
+        for _ in range(3):
+            response = browser.get("/tasks/active")
+            assert response.status_code == 200
+            assert response.text == "<main>durable app</main>"
+            assert browser.get("/api/v1/system/ui-revision").json() == revision

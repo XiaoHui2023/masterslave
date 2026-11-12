@@ -12,6 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from localflow.control import control_socket_path
 from localflow.executor import SubprocessExecutor
 from localflow.models import StopAction, TaskCreate
 from localflow.service import TaskService
@@ -181,7 +182,7 @@ async def test_old_kernel_without_pidfd_reaps_adopted_family(
         await until(marker.exists)
         pid = int(marker.read_text())
         with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as control:
-            control.sendto(b"sigkill", str(directory / "control"))
+            control.sendto(b"sigkill", str(control_socket_path(directory, "owner")))
         await until(lambda: process.poll() is not None)
         assert not Path(f"/proc/{pid}").exists()
     finally:

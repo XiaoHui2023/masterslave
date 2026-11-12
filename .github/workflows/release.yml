@@ -126,12 +126,14 @@ jobs:
               chmod 755 /tmp/localflow-candidate
             '
             uid="$(docker exec "$container" id -u localflow | tr -d '\r')"
-            for scenario in stop cold survive boot tail; do
+            for scenario in stop cold survive boot tail runtime; do
+              script=reproduce_crash_recovery.py
+              if [ "$scenario" = runtime ]; then script=reproduce_runtime_storage.py; fi
               result=0
               docker exec "$container" runuser -u localflow -- \
                 env XDG_RUNTIME_DIR="/run/user/${uid}" \
                 DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/${uid}/bus" \
-                python3 /work/tools/reproduce_crash_recovery.py \
+                python3 "/work/tools/$script" \
                 --binary /tmp/localflow-candidate --scenario "$scenario" \
                 --output "/tmp/${scenario}.json" || result=$?
               docker exec "$container" bash -lc "tar -czf /tmp/diagnostics.tgz /tmp/${scenario}.*"

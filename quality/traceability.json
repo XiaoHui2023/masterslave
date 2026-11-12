@@ -1212,6 +1212,32 @@
       "evidence": "quality/evidence/crash-recovery/research.json",
       "status": "passed",
       "claim_scope": "current source: Linux real systemd255 full suite plus five public-HTTP recovery scenarios; public249 red baselines twice; final frozen Ubuntu20/22/24 matrix remains a separate required CI stage; physical offline reboot unvisited"
+    },
+    {
+      "metric": "QM-078",
+      "requirement": [
+        "RQ-204"
+      ],
+      "owner": "durable-frozen-web-runtime",
+      "test": "tests_v2/test_runtime_cache.py;tests_v2/test_security.py;tools/reproduce_runtime_storage.py",
+      "oracle": "old source and public binary fail500 after index deletion; lease/space/symlink tests; final frozen LTS runtime refresh/RSS/FD/restart matrix",
+      "mutant": "serve index and assets from system tmp without persistent loader",
+      "evidence": "quality/evidence/durable-runtime/research.json",
+      "status": "passed",
+      "claim_scope": "source Linux lease/space/cleanup tests and old public frozen500 baseline; final frozen LTS runtime matrix remains a separate required CI stage; actual offline host unvisited"
+    },
+    {
+      "metric": "QM-079",
+      "requirement": [
+        "RQ-205"
+      ],
+      "owner": "leased-runtime-cache",
+      "test": "tests_v2/test_runtime_cache.py;tests_v2/test_security.py;tools/reproduce_runtime_storage.py",
+      "oracle": "old source and public binary fail500 after index deletion; lease/space/symlink tests; final frozen LTS runtime refresh/RSS/FD/restart matrix",
+      "mutant": "delete locked live bundles or accumulate unlocked crash residue",
+      "evidence": "quality/evidence/durable-runtime/research.json",
+      "status": "passed",
+      "claim_scope": "source Linux lease/space/cleanup tests and old public frozen500 baseline; final frozen LTS runtime matrix remains a separate required CI stage; actual offline host unvisited"
     }
   ]
 }

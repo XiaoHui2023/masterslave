@@ -1,0 +1,40 @@
+{
+  "sources": [
+    "https://pyinstaller.org/en/stable/usage.html",
+    "https://pyinstaller.org/en/stable/common-issues-and-pitfalls.html",
+    "https://staticx.readthedocs.io/en/stable/usage.html",
+    "https://github.com/pyinstaller/pyinstaller/issues/5843",
+    "https://github.com/systemd/systemd/blob/main/docs/TEMPORARY_DIRECTORIES.md"
+  ],
+  "baseline": "source and public d5527e6 return500 after index removal",
+  "candidates": {
+    "persistent_onedir": "mature but cannot replace existing single-file delivery",
+    "memory_web_only": "protects entry but not native libraries or task helpers",
+    "manual_TMPDIR": "supported but depends on offline operator remembering launcher environment",
+    "adopted": "independent outer-loader reexec with private state cache and kernel file leases, bounded GC and entry snapshot"
+  },
+  "skills_queries": [
+    "pyinstaller persistent runtime",
+    "fastapi static files deployment"
+  ],
+  "status": "focused source passed; final frozen pending",
+  "actual_offline_host": "not accessed",
+  "local_frozen": "PyInstaller onefile (not final staticx);500 refreshes RSS+32768 bytes, FD22->22;4 restart cache bytes all51847885;after exit0 bytes;new task after fault succeeded",
+  "tool_failures_recovered": [
+    "isolated build lacked objdump then libpython3.12; installed both and actual ELF succeeded",
+    "fixture submit argument selected tail scenario rather than a short command; corrected HTTP task submission, no product change",
+    "browser tooltip timing failure removed receipt; subsequent overlapping qualification failed missing receipt; serialized browser refresh and qualification required"
+  ],
+  "promotion": {
+    "failure_class": "temporary extraction lifetime exceeds cleanup lifetime",
+    "earliest_owner": "packaged application runtime bootstrap",
+    "tier": "project_owned_lifecycle",
+    "reason": "state root/internal helper invocation and task ownership are LocalFlow specific; generic checks promoted to packaging reference",
+    "contrasting_cases": [
+      "source live dist reload",
+      "independent systemd task survives controller",
+      "live lease retained versus stale lease collected"
+    ],
+    "public_library_changed": false
+  }
+}

@@ -217,8 +217,14 @@ def _compatible_path_option(
 
 
 def main() -> None:
-    if _run_internal_mode():
-        return
+    if os.environ.get(_INTERNAL_MODE):
+        from .runtime_cache import ROOT_ENV, ensure_durable_runtime
+
+        runtime_root = os.environ.get(ROOT_ENV) or os.environ.get(_INTERNAL_ROOT)
+        if runtime_root:
+            ensure_durable_runtime(Path(runtime_root))
+        if _run_internal_mode():
+            return
     parser = argparse.ArgumentParser(
         prog="localflow",
         description="Run one LocalFlow service instance.",
@@ -260,6 +266,9 @@ def main() -> None:
     )
     try:
         validate_state_root(paths.state_root)
+        from .runtime_cache import ensure_durable_runtime
+
+        ensure_durable_runtime(paths.state_root)
         with InstanceLock(paths.state_root):
             _serve(paths)
     except (RuntimeError, OSError) as exc:

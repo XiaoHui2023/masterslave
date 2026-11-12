@@ -1479,11 +1479,22 @@ def create_app(
     dist = next((candidate.resolve() for candidate in dist_candidates if candidate.is_dir()), None)
     if dist is not None:
         inline_script_hashes = _inline_script_csp_hashes(dist / "index.html")
+        frozen_index = None
+        if getattr(sys, "frozen", False):
+            with (dist / "index.html").open("rb") as entry:
+                frozen_index = entry.read(512 * 1024 + 1)
+        if frozen_index is not None and len(frozen_index) > 512 * 1024:
+            raise RuntimeError("frozen web index exceeds 512 KiB entry budget")
+        frozen_revision = hashlib.sha256(frozen_index).hexdigest() if frozen_index is not None else None
         app.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
 
         @app.get("/api/v1/system/ui-revision", include_in_schema=False)
         async def ui_revision():
+            if frozen_revision is not None:
+                return {"revision": frozen_revision}
             index = dist / "index.html"
+            if not index.is_file():
+                raise HTTPException(503, "web entry unavailable; restart or restore the frontend build")
             stat = index.stat()
             return {"revision": f"{stat.st_mtime_ns:x}-{stat.st_size:x}"}
 
@@ -1497,6 +1508,10 @@ def create_app(
             except ValueError:
                 raise HTTPException(404, "file not found") from None
             served = candidate if candidate.is_file() else dist / "index.html"
+            if served == dist / "index.html" and frozen_index is not None:
+                return Response(frozen_index, media_type="text/html", headers={"Cache-Control": "no-store"})
+            if not served.is_file():
+                raise HTTPException(503, "web entry unavailable; restart or restore the frontend build")
             headers = {"Cache-Control": "no-store"} if served.name == "index.html" else None
             return FileResponse(served, headers=headers)
 

@@ -410,10 +410,17 @@ class TaskService:
             deleted_ids.append(task_id)
         instances = (self.root / "runtime" / "instances").resolve()
         for task_id in set(deleted_ids):
+            if os.name != "nt":
+                from .control import control_socket_path
+
+                control_socket_path(self.root, task_id).unlink(missing_ok=True)
             for suffix in (".json", ".exit", ".sock"):
                 candidate = (instances / f"{task_id}{suffix}").resolve()
                 if candidate.parent == instances:
                     candidate.unlink(missing_ok=True)
+        from .runtime_cache import collect_runtime_cache
+
+        collect_runtime_cache(self.root)
         self._last_cleanup = time.monotonic()
         logger.debug(
             "retention complete tasks=%s log_directories=%s task_log_bytes=%s",

@@ -93,10 +93,12 @@ class SubprocessExecutor:
         owner = None
         command = list(task.command)
         if sys.platform == "linux":
-            owner = tempfile.TemporaryDirectory(prefix="lf-owner-")
+            owner = tempfile.TemporaryDirectory(prefix="lf-owner-", dir=log_path.parent)
             kwargs["env"] = {
                 **os.environ, "LOCALFLOW_PROCESS_OWNER": owner.name,
                 "LOCALFLOW_INTERNAL_MODE": "process-owner",
+                "LOCALFLOW_RUNTIME_STATE_ROOT": str(log_path.parent.parent.parent.resolve()),
+                "PYINSTALLER_RESET_ENVIRONMENT": "1",
             }
             if getattr(sys, "frozen", False):
                 command = [os.environ.get("STATICX_PROG_PATH", sys.executable), *command]
@@ -192,6 +194,7 @@ class SubprocessExecutor:
                 self._processes.pop(task_id, None)
                 owner = self._owners.pop(task_id, None)
                 if owner is not None:
+                    control_socket_path(Path(owner.name), "owner").unlink(missing_ok=True)
                     owner.cleanup()
 
     async def interrupt(self, task_id: str, stage: str) -> bool:
@@ -203,14 +206,14 @@ class SubprocessExecutor:
             # Readiness can lag start(); never kill the owner as a substitute for
             # its descendant cleanup protocol (including frozen launch wrappers).
             deadline = asyncio.get_running_loop().time() + 5
-            while not (Path(owner.name) / "control").exists():
+            while not control_socket_path(Path(owner.name), "owner").exists():
                 if process.returncode is not None:
                     return False
                 if asyncio.get_running_loop().time() >= deadline:
                     raise RuntimeError("task-family control channel did not become ready")
                 await asyncio.sleep(0.02)
             with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM) as channel:
-                channel.sendto(stage.encode("ascii"), str(Path(owner.name) / "control"))
+                channel.sendto(stage.encode("ascii"), str(control_socket_path(Path(owner.name), "owner")))
             return True
         if os.name == "nt":
             if stage == "sigint":
@@ -350,6 +353,7 @@ class SystemdExecutor:
             command.extend(
                 [
                     "--setenv=LOCALFLOW_INTERNAL_MODE=supervisor",
+                    "--setenv=PYINSTALLER_RESET_ENVIRONMENT=1",
                     f"--setenv=LOCALFLOW_INTERNAL_ROOT={self.root}",
                     f"--setenv=LOCALFLOW_INTERNAL_TASK={task.id}",
                     executable,
