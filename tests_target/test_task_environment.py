@@ -116,14 +116,15 @@ async def test_systemd_job_inherits_controller_environment_not_manager(tmp_path,
 
 @pytest.mark.parametrize("shell", ["/bin/csh", "/bin/tcsh"])
 @pytest.mark.asyncio
-async def test_login_can_be_disabled_and_array_stays_exact(tmp_path, monkeypatch, shell):
+async def test_obsolete_switch_cannot_disable_environment_and_array_stays_exact(tmp_path, monkeypatch, shell):
     if not Path(shell).exists():
         pytest.skip("C shell unavailable")
     home, root = tmp_path / "home", tmp_path / "state"
     home.mkdir()
     initialize_root(root)
-    (home / ".login").write_text("setenv LF_QA_LOGIN should-not-be-loaded\n")
+    (home / ".login").write_text("setenv LF_QA_LOGIN always-loaded\n")
     monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("SHELL", shell)
     monkeypatch.delenv("LF_QA_LOGIN", raising=False)
     store = Store(root / "runtime/localflow.db")
     service = TaskService(root, store, SubprocessExecutor(), max_concurrency=1)
@@ -147,9 +148,127 @@ async def test_login_can_be_disabled_and_array_stays_exact(tmp_path, monkeypatch
     try:
         assert (await finished(store, a)).state == "succeeded"
         assert (await finished(store, b)).state == "succeeded"
-        assert "LF_QA_LOGIN=" not in (root / "disabled.txt").read_text()
-        assert "LF_QA_LOGIN=" not in (root / "array.txt").read_text()
+        assert "LF_QA_LOGIN=always-loaded" in (root / "disabled.txt").read_text()
+        assert "LF_QA_LOGIN=always-loaded" in (root / "array.txt").read_text()
     finally:
         await service.shutdown_all()
         await service.stop()
         store.close()
+
+
+@pytest.mark.parametrize("backend", ["subprocess", "systemd"])
+@pytest.mark.parametrize("shell", ["/bin/csh", "/bin/tcsh"])
+@pytest.mark.asyncio
+async def test_direct_program_gets_login_environment_without_command_rewrite(tmp_path, monkeypatch, backend, shell):
+    home, root = tmp_path / "home", tmp_path / "state"
+    home.mkdir()
+    initialize_root(root)
+    (home / ".cshrc").write_text("setenv LF_QA_RC rc-value\n")
+    (home / ".login").write_text("setenv LF_QA_LOGIN login-value\n")
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("SHELL", shell)
+    monkeypatch.delenv("LF_QA_LOGIN", raising=False)
+    store = Store(root / "runtime/localflow.db")
+    executor = SystemdExecutor(root) if backend == "systemd" else SubprocessExecutor()
+    service = TaskService(root, store, executor)
+    command = ["/usr/bin/python3", "-c", "import os,json;from pathlib import Path;Path('env.json').write_text(json.dumps([os.getenv('LF_QA_LOGIN'),os.getenv('LF_QA_RC'),os.getenv('PWD'),os.getcwd()]))"]
+    task = service.submit(TaskCreate(name="direct", working_directory=str(root), command=command))
+    await service.start()
+    try:
+        result = await finished(store, task)
+        assert result.state == "succeeded"
+        assert result.command == command
+        assert json.loads((root / "env.json").read_text()) == ["login-value", "rc-value", str(root), str(root)]
+    finally:
+        await service.shutdown_all()
+        await service.stop()
+        store.close()
+
+
+@pytest.mark.parametrize("profile", ["exit 1", "exit 0", "sleep 60"])
+@pytest.mark.asyncio
+async def test_failed_empty_or_hung_login_is_bounded_and_not_cached_as_success(tmp_path, monkeypatch, profile):
+    from localflow import task_environment
+    from localflow.task_environment import TaskEnvironment
+
+    monkeypatch.setattr(task_environment, "_PROBE_SECONDS", 1)
+    home = tmp_path / "home"
+    home.mkdir()
+    if profile == "sleep 60":
+        profile = '/usr/bin/setsid /bin/sleep 60 &\necho $! > "$HOME/probe-child.pid"\nsleep 60'
+    (home / ".bash_profile").write_text(profile + "\n")
+    monkeypatch.setenv("SHELL", "/bin/bash")
+    monkeypatch.setenv("HOME", str(home))
+    owner = TaskEnvironment()
+    started = asyncio.get_running_loop().time()
+    with pytest.raises(RuntimeError, match="login environment preparation failed"):
+        await owner.get(tmp_path / "state")
+    assert asyncio.get_running_loop().time() - started < 5
+    assert not list((tmp_path / "state/runtime/environment").iterdir())
+    if (home / "probe-child.pid").exists():
+        pid = int((home / "probe-child.pid").read_text())
+        assert not Path(f"/proc/{pid}").exists()
+    (home / ".bash_profile").write_text("export LF_QA_LOGIN=repaired\n")
+    with pytest.raises(RuntimeError, match="restart LocalFlow"):
+        await owner.get(tmp_path / "state")
+    assert (await TaskEnvironment().get(tmp_path / "new-state"))["LF_QA_LOGIN"] == "repaired"
+
+
+@pytest.mark.asyncio
+async def test_login_environment_is_private_bounded_and_preserves_unusual_values(tmp_path, monkeypatch):
+    from localflow import task_environment
+    from localflow.task_environment import TaskEnvironment
+
+    home = tmp_path / "home with spaces"
+    home.mkdir()
+    (home / ".bash_profile").write_text("export LF_QA_LOGIN='first line\nsecond=行 with spaces'\necho startup-noise\n")
+    monkeypatch.setenv("SHELL", "/bin/bash")
+    monkeypatch.setenv("HOME", str(home))
+    value = await TaskEnvironment().get(tmp_path / "state with spaces")
+    assert value["LF_QA_LOGIN"] == "first line\nsecond=行 with spaces"
+    assert not any(key.startswith("LOCALFLOW_INTERNAL_") for key in value)
+    monkeypatch.setattr(task_environment, "_ENVIRONMENT_LIMIT", 64)
+    with pytest.raises(RuntimeError, match="login environment preparation failed"):
+        await TaskEnvironment().get(tmp_path / "small-state")
+    assert not list((tmp_path / "small-state/runtime/environment").iterdir())
+
+
+@pytest.mark.asyncio
+async def test_cancelled_environment_probe_reaps_its_owned_family(tmp_path, monkeypatch):
+    from localflow import task_environment
+    from localflow.task_environment import TaskEnvironment
+
+    monkeypatch.setattr(task_environment, "_PROBE_SECONDS", 1)
+    home = tmp_path / "home"
+    home.mkdir()
+    (home / ".bash_profile").write_text('echo $$ > "$HOME/probe.pid"\nsleep 60\n')
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("SHELL", "/bin/bash")
+    pending = asyncio.create_task(TaskEnvironment().get(tmp_path / "state"))
+    for _ in range(100):
+        if (home / "probe.pid").exists():
+            break
+        await asyncio.sleep(0.02)
+    assert (home / "probe.pid").exists()
+    pid = int((home / "probe.pid").read_text())
+    pending.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await pending
+    assert not Path(f"/proc/{pid}").exists()
+    assert not list((tmp_path / "state/runtime/environment").iterdir())
+
+
+@pytest.mark.parametrize("shell", ["/bin/bash", "/bin/csh", "/bin/tcsh"])
+@pytest.mark.asyncio
+async def test_login_relative_sources_start_in_home(tmp_path, monkeypatch, shell):
+    from localflow.task_environment import TaskEnvironment
+
+    home = tmp_path / "home"
+    home.mkdir()
+    bash = shell.endswith("bash")
+    (home / "eda-settings").write_text("export LF_QA_RELATIVE=from-home\n" if bash else "setenv LF_QA_RELATIVE from-home\n")
+    (home / (".bash_profile" if bash else ".login")).write_text(". ./eda-settings\n" if bash else "source ./eda-settings\n")
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("SHELL", shell)
+    value = await TaskEnvironment().get(tmp_path / "state")
+    assert value["LF_QA_RELATIVE"] == "from-home"

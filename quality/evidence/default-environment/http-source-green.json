@@ -1,0 +1,33 @@
+{
+  "scenario": "environment",
+  "binary_sha256": "32be2d59b51be5f854109c54dcc9cb74df559e0bb16e891349bdf2e4c4f6151f",
+  "passed": true,
+  "actual_eda_installation": false,
+  "resolved_shells": {
+    "/bin/csh": "/usr/bin/bsd-csh",
+    "/bin/tcsh": "/usr/bin/tcsh"
+  },
+  "instance_order": [
+    "a",
+    "b",
+    "a"
+  ],
+  "login_shells": [
+    "BSD-csh",
+    "tcsh"
+  ],
+  "backends": [
+    "systemd",
+    "subprocess"
+  ],
+  "library_path_restored": true,
+  "loader_state_absent": true,
+  "manager_unchanged": true,
+  "private_values_absent_from_public_task_and_log": true,
+  "environment_file_consumed": true,
+  "command_independent_login": true,
+  "instance_cache": true,
+  "empty_login_fails_before_user_command": true,
+  "no_public_environment_switch": true,
+  "product_assertions_before_cleanup": true
+}

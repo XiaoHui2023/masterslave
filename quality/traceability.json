@@ -1246,11 +1246,11 @@
       ],
       "owner": "terminal-login-profile",
       "test": "tests_v2/test_task_environment_policy.py;tests_v2/test_runtime_cache.py;tests_target/test_task_environment.py;tools/reproduce_task_environment.py",
-      "oracle": "true csh/tcsh login and exported environment red cases, both backend profiles/cwd/optout/raw argv; private transport, manager unchanged and A/B/A instance isolation; final LTS executable environment matrix",
+      "oracle": "native csh/tcsh login preparation, all command shapes and both backends; private transport and A/B/A isolation; final frozen environment matrix",
       "mutant": "always use -ic or -lic; consume task stdin for login boot",
-      "evidence": "quality/evidence/shell-environment/research.json",
+      "evidence": "quality/evidence/default-environment/research.json",
       "status": "passed",
-      "claim_scope": "source focused22 and HTTP A/B/A with native manager and both backends; final frozen LTS matrix is a separate required release stage; offline real EDA not accessed"
+      "claim_scope": "current source focused33, including direct argv red-to-green and always-on login; final frozen and publication separately required; actual offline EDA unvisited"
     },
     {
       "metric": "QM-081",
@@ -1259,11 +1259,26 @@
       ],
       "owner": "instance-task-environment",
       "test": "tests_v2/test_task_environment_policy.py;tests_v2/test_runtime_cache.py;tests_target/test_task_environment.py;tools/reproduce_task_environment.py",
-      "oracle": "true csh/tcsh login and exported environment red cases, both backend profiles/cwd/optout/raw argv; private transport, manager unchanged and A/B/A instance isolation; final LTS executable environment matrix",
+      "oracle": "native csh/tcsh login preparation, all command shapes and both backends; private transport and A/B/A isolation; final frozen environment matrix",
       "mutant": "trust manager env, import globally, or pass private loader lib/tmp into user task",
-      "evidence": "quality/evidence/shell-environment/research.json",
+      "evidence": "quality/evidence/default-environment/research.json",
       "status": "passed",
-      "claim_scope": "source focused22 and HTTP A/B/A with native manager and both backends; final frozen LTS matrix is a separate required release stage; offline real EDA not accessed"
+      "claim_scope": "current source focused33, including direct argv red-to-green and always-on login; final frozen and publication separately required; actual offline EDA unvisited"
+    },
+    {
+      "oracle": "direct executable receives native login environment; cached resolution is bounded and owned, independent of command",
+      "mutant": "only shell strings load login, retry every task, silently fall back, or leak probe children/files",
+      "evidence": "quality/evidence/default-environment/research.json",
+      "status": "passed",
+      "claim_scope": "source focused real Ubuntu passed; final frozen LTS and publication are separate required stages",
+      "metric": "QM-082",
+      "requirement": [
+        "RQ-206",
+        "RQ-207",
+        "RQ-208"
+      ],
+      "test": "tests_v2/test_task_environment_policy.py;tests_target/test_task_environment.py;tools/reproduce_task_environment.py",
+      "owner": "instance-default-login-environment"
     }
   ]
 }

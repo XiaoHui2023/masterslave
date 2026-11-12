@@ -60,6 +60,8 @@ async def test_systemd_launch_options_match_client_capabilities(monkeypatch, tmp
         name="probe", working_directory=str(tmp_path), command=["true"],
     ))
     executor = SystemdExecutor(tmp_path)
+    # This unit isolates client-version flags after environment preparation.
+    executor._environment._environment = {"PATH": "/usr/bin:/bin"}
     await executor.start(task, tmp_path / "output.log")
     another = store.create_task("probe-second", TaskCreate(
         name="probe-second", working_directory=str(tmp_path), command=["true"],

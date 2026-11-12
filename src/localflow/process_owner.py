@@ -14,6 +14,7 @@ import socket
 import subprocess
 import sys
 import time
+from contextlib import nullcontext
 from pathlib import Path
 
 from .control import control_socket_path
@@ -72,6 +73,17 @@ def _signal_family(sig: int) -> None:
             os.close(descriptor)
 
 
+def owner_bootstrap(command: list[str], directory: Path, state_root: Path) -> tuple[list[str], dict[str, str]]:
+    environment = {
+        **os.environ, "LOCALFLOW_PROCESS_OWNER": str(directory),
+        "LOCALFLOW_INTERNAL_MODE": "process-owner",
+        "LOCALFLOW_RUNTIME_STATE_ROOT": str(state_root.resolve()),
+        "PYINSTALLER_RESET_ENVIRONMENT": "1",
+    }
+    prefix = [os.environ.get("STATICX_PROG_PATH", sys.executable)] if getattr(sys, "frozen", False) else [sys.executable, "-m", "localflow.process_owner"]
+    return [*prefix, *command], environment
+
+
 def own(command: list[str], directory: Path) -> int:
     libc = ctypes.CDLL(None, use_errno=True)
     if libc.prctl(36, 1, 0, 0, 0) != 0:  # PR_SET_CHILD_SUBREAPER
@@ -86,14 +98,27 @@ def own(command: list[str], directory: Path) -> int:
         "argv": command, "executable": command[0], "environment": controller_environment(),
     }
     environment = launch["environment"]
+    def probe_limits() -> None:
+        import resource
+
+        limit = int(launch["file_size_limit"])
+        os.umask(0o077)
+        resource.setrlimit(resource.RLIMIT_FSIZE, (limit, limit))
+
     try:
-        primary = subprocess.Popen(launch["argv"], executable=launch["executable"], env=environment, start_new_session=True)
+        with open(launch["input_path"], "rb") if launch.get("input_path") else nullcontext(None) as input_stream:
+            primary = subprocess.Popen(
+                launch["argv"], executable=launch["executable"], env=environment, start_new_session=True,
+                **({"stdin": input_stream, "preexec_fn": probe_limits} if input_stream else {}),
+            )
     except OSError as exc:
         (directory / "ready.tmp").write_text(json.dumps({"error": str(exc)}))
         (directory / "ready.tmp").replace(directory / "ready")
         control.close()
         control_path.unlink(missing_ok=True)
         return 127
+    deadline = time.monotonic() + float(launch["timeout_seconds"]) if launch.get("timeout_seconds") else None
+    timed_out = False
     # External controller signals must not kill the owner before it reaps children.
     requested = 0
 
@@ -110,6 +135,9 @@ def own(command: list[str], directory: Path) -> int:
         (directory / "ready.tmp").write_text(json.dumps({"pid": primary.pid, "owner": os.getpid()}))
         (directory / "ready.tmp").replace(directory / "ready")
         while True:
+            if deadline is not None and time.monotonic() >= deadline:
+                timed_out = True
+                force = True
             try:
                 while True:
                     pid, child_status = os.waitpid(-1, os.WNOHANG)
@@ -148,7 +176,7 @@ def own(command: list[str], directory: Path) -> int:
                 time.sleep(0.02)
         control.close()
         control_path.unlink(missing_ok=True)
-    code = status if status is not None else 127
+    code = 124 if timed_out else (status if status is not None else 127)
     if code < 0:
         if -code != signal.SIGKILL:
             signal.signal(-code, signal.SIG_DFL)

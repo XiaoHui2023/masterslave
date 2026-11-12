@@ -34,12 +34,12 @@ def manager_environment():
     return subprocess.check_output(["systemctl", "--user", "show-environment"], text=True).splitlines()
 
 
-def launch(instance, home, marker):
+def launch(instance, home, marker, shell="/bin/csh"):
     saved = dict(os.environ)
     scratch = instance.root / "scratch"
     scratch.mkdir(exist_ok=True)
     try:
-        os.environ.update({"HOME": str(home), "SHELL": "/bin/csh", "LF_QA_EDA": marker,
+        os.environ.update({"HOME": str(home), "SHELL": shell, "LF_QA_EDA": marker,
                            "LD_LIBRARY_PATH": "/tools/qa-private-lib:" + marker,
                            "LM_LICENSE_FILE": "27000@qa-" + marker, "TMPDIR": str(scratch)})
         instance.launch()
@@ -68,12 +68,14 @@ def run(binary, output):
             home = base / ("home-" + name)
             home.mkdir()
             (home / ".cshrc").write_text("setenv LF_QA_RC rc-" + name + "\n")
-            (home / ".login").write_text("setenv LF_QA_LOGIN login-" + name + "\ncd " + str(home) + "\n")
+            (home / "eda-settings.csh").write_text("setenv LF_QA_LOGIN login-" + name + "\n")
+            (home / ".login").write_text("source ./eda-settings.csh\ncd " + str(home) + "\n")
             instance = Instance(binary, root)
             instances.append(instance)
             homes.append(home)
             launch(instance, home, "private-" + name)
-        fields = ["LF_QA_EDA", "LF_QA_MANAGER_ONLY", "LD_LIBRARY_PATH", "LM_LICENSE_FILE", "TMPDIR"]
+        assert "shell_login" not in instances[0].request("/api/v1/openapi")["components"]["schemas"]["TaskCreate"]["properties"]
+        fields = ["LF_QA_EDA", "LF_QA_MANAGER_ONLY", "LD_LIBRARY_PATH", "LM_LICENSE_FILE", "TMPDIR", "LF_QA_LOGIN", "LF_QA_RC", "PWD"]
         script = ("import os,json;from pathlib import Path;Path('actual-env.json').write_text(json.dumps({"
                   + ",".join(repr(k) + ":os.getenv(" + repr(k) + ")" for k in fields)
                   + "}));Path('loader-keys.json').write_text(json.dumps([k for k in os.environ if k.startswith(('_PYI_','STATICX_','PYINSTALLER_','LOCALFLOW_INTERNAL_','LOCALFLOW_RUNTIME_'))]))")
@@ -85,30 +87,44 @@ def run(binary, output):
             actual = json.loads((instance.root / "actual-env.json").read_text())
             assert actual == {"LF_QA_EDA": "private-" + name, "LF_QA_MANAGER_ONLY": None,
                               "LD_LIBRARY_PATH": "/tools/qa-private-lib:private-" + name,
-                              "LM_LICENSE_FILE": "27000@qa-private-" + name, "TMPDIR": str(instance.root / "scratch")}, actual
+                              "LM_LICENSE_FILE": "27000@qa-private-" + name, "TMPDIR": str(instance.root / "scratch"),
+                              "LF_QA_LOGIN": "login-" + name, "LF_QA_RC": "rc-" + name, "PWD": str(instance.root)}, actual
             assert json.loads((instance.root / "loader-keys.json").read_text()) == []
             assert "private-" + name not in json.dumps(task)
             assert "private-" + name not in (instance.state / "logs" / task["id"] / "output.log").read_text()
             assert not list((instance.state / "runtime/instances").glob("*.env.json"))
             results.append(name)
         for backend in ("systemd", "subprocess"):
-            instance = instances[0]
-            if backend == "subprocess":
+            for shell in ("/bin/csh", "/bin/tcsh"):
+                instance = instances[0]
                 instance.shutdown()
                 config = instance.workspace / "config.yaml"
                 payload = json.loads(config.read_text())
                 payload["execution"]["backend"] = backend
                 config.write_text(json.dumps(payload))
-                launch(instance, homes[0], "private-a")
-            for shell in ("/bin/csh", "/bin/tcsh"):
-                tag = Path(shell).name
-                submit(instance, "login-" + tag,
-                       "/usr/bin/printenv LF_QA_LOGIN LF_QA_RC > " + tag + ".txt; pwd > cwd.txt",
-                       shell=shell)
-                assert (instance.root / (tag + ".txt")).read_text().splitlines() == ["login-a", "rc-a"]
+                launch(instance, homes[0], "private-a", shell=shell)
+                task = submit(instance, "direct-login", ["/usr/bin/python3", "-c", script])
+                assert json.loads((instance.root / "actual-env.json").read_text())["LF_QA_LOGIN"] == "login-a"
+                assert not list((instance.state / "runtime/environment").glob("probe-*"))
+                (homes[0] / ".login").write_text("setenv LF_QA_LOGIN changed-after-cache\n")
+                submit(instance, "cached-direct-login", ["/usr/bin/python3", "-c", script], shell_login=False)
+                assert json.loads((instance.root / "actual-env.json").read_text())["LF_QA_LOGIN"] == "login-a"
+                (homes[0] / ".login").write_text("source ./eda-settings.csh\ncd " + str(homes[0]) + "\n")
+                submit(instance, "string-login", "/usr/bin/printenv LF_QA_LOGIN LF_QA_RC > shell.txt; pwd > cwd.txt", shell=shell)
+                assert (instance.root / "shell.txt").read_text().splitlines() == ["login-a", "rc-a"]
                 assert (instance.root / "cwd.txt").read_text().strip() == str(instance.root)
-                submit(instance, "nonlogin-" + tag, "/usr/bin/printenv > nonlogin.txt", shell=shell, shell_login=False)
-                assert "LF_QA_LOGIN=" not in (instance.root / "nonlogin.txt").read_text()
+                assert task["command"] == ["/usr/bin/python3", "-c", script]
+        # Empty successful login must fail preparation, never execute a user job.
+        instance = instances[0]
+        instance.shutdown()
+        (homes[0] / ".bash_profile").write_text("exit 0\n")
+        launch(instance, homes[0], "private-a", shell="/bin/bash")
+        key = instance.request("/api/v1/tasks", {"name": "empty-login", "working_directory": str(instance.root),
+                               "command": ["/usr/bin/touch", "must-not-run"]})["task_id"]
+        until(lambda: instance.request("/api/v1/tasks/" + key)["state"] == "failed", 20)
+        assert not (instance.root / "must-not-run").exists()
+        assert "login environment preparation failed" in (instance.state / "logs" / key / "output.log").read_text()
+        assert not list((instance.state / "runtime/environment").glob("probe-*"))
         assert sorted(manager_environment()) == baseline_manager
         for instance in instances:
             instance.shutdown()
@@ -116,7 +132,9 @@ def run(binary, output):
                         backends=["systemd", "subprocess"], library_path_restored=True,
                         loader_state_absent=True, manager_unchanged=True,
                         private_values_absent_from_public_task_and_log=True,
-                        environment_file_consumed=True, product_assertions_before_cleanup=True, passed=True)
+                        environment_file_consumed=True, command_independent_login=True, relative_login_source_from_home=True, working_directory_environment=True, instance_cache=True,
+                        empty_login_fails_before_user_command=True, no_public_environment_switch=True,
+                        product_assertions_before_cleanup=True, passed=True)
     except Exception as exc:
         evidence["error"] = f"{type(exc).__name__}: {exc}"
         raise

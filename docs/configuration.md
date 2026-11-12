@@ -64,7 +64,9 @@ working_directory: .
 command: "printf 'hello world\\n' > hello-world.txt"
 ```
 
-运行后在 LocalFlow 配置根生成 `hello-world.txt`。把 `working_directory` 和 `command` 改成自己的目录与命令即可。所有可运行配置都必须显式给出工作目录；绝对路径原样使用，相对路径统一以 LocalFlow 配置根为基准，并在预演和入队前冻结成绝对路径。字符串 `command` 自动选择服务进程的 `$SHELL`，缺失时读取该运行用户的 passwd 登录 Shell，并加载该 Shell 的交互配置。csh/tcsh 字符串任务默认还读取同账号的登录配置：tcsh 使用原生登录调用，BSD csh 在交互配置后显式 source `/etc/csh.login` 与 `~/.login`；不能把 `-ic` 简单替换为 `-lic`。其它 Shell 默认保留交互模式以兼容现有别名；`shell_login: true` 可显式选择登录模式，`false` 可关闭 csh/tcsh 的自动登录配置，因此任意插件都能使用同一账号日常终端中的函数和别名。配置可用 `shell: /bin/bash` 等显式覆盖；交互启动文件执行完后，核心再次切回冻结工作目录。参数列表例如 `command: [python3, -u, script.py]` 始终完全绕过 Shell，不能同时设置 `shell`。任务快照最终统一保存为参数数组。
+运行后在 LocalFlow 配置根生成 `hello-world.txt`。把 `working_directory` 和 `command` 改成自己的目录与命令即可。所有可运行配置都必须显式给出工作目录；绝对路径原样使用，相对路径以 LocalFlow 配置根为准，并在预演和入队前冻结成绝对路径。字符串 `command` 自动选择服务进程的 `$SHELL`，缺失时读取该账号的 passwd Shell，按原交互方式提供函数和别名；`shell` 可显式覆盖命令解释器。交互配置及任务 `source` 执行后，核心再次切回冻结工作目录。参数列表保持原始 argv，绕过命令的 Shell 解析，不能同时设置 `shell`。
+
+环境准备与命令形式无关。Linux 实例首次执行前，核心从已导出且剔除打包器状态的控制器环境出发，从同账号 HOME 独立读取登录 Shell 环境并缓存；csh/tcsh 原生 `-l` 读取 `.cshrc`/`.tcshrc` 和 `.login`，不通过业务命令补 source。字符串和参数数组、所有插件及两种后端使用同一份环境。登录文件中的设置可以覆盖基础值，任务已有的项目 `source` 在执行时继续生效。该能力始终启用，没有 `shell_login` 开关；上一版本字段仅作为迁移输入忽略。解析失败、超时或异常输出会使启动失败并给出原因，不静默回退到缺变量的环境。同一实例只解析一次；修改登录配置或另一终端的临时环境后，重启 LocalFlow 以重新准备。
 
 ## 验证仿真
 

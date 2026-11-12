@@ -1,8 +1,8 @@
 {
-  "completed_at": "2026-11-12T04:49:26.445Z",
+  "completed_at": "2026-11-12T06:06:48.713Z",
   "browser": "Microsoft Edge",
   "browser_version": "157.0.4341.46",
-  "base_url": "http://192.168.1.118:28692",
+  "base_url": "http://192.168.1.118:49439",
   "result": "passed",
   "source_files": {
     "frontend/index.html": "a6a84d305fed5896d32ad37d64a7b0260ddf6176c01aa9461cb13217f99e1e64",
@@ -40,18 +40,18 @@
     "tests_target/test_browser_shutdown.py": "5bb0199b9d3065fbe1c828d6592bdef0a5904ab6c20719285bba92ee10289a9a"
   },
   "screenshots": {
-    "admin-common-configurations-light.png": "f07c23f0dea2f7e721befe692d21f50ad5f26e9e8c72eeffc2f4c3e527d182c8",
-    "admin-config-explorer-dark.png": "994352d0defc92a697f48c8a0e9d1ef61b53c2cf5b15c9a75b27fd9fb7001b3b",
-    "admin-empty-light.png": "6845502b8393f78501c9d9a7005c10b7f8c787d1d90a58df14da612d73aaa4b8",
-    "admin-mobile-390.png": "a9e6e795c9d81b82fdec8dc0147314ab13a0b0ec563970eed1b890e21235a170",
-    "admin-run-command-compact-light.png": "35b3c86f5abfdc7bb48cdf8f8e1d73d9cb53ea6ed8abfd0ec9258d1cdcbeffbb",
-    "admin-run-verification-dark.png": "c578e885921132d1fa14f926c0c9eb91ed85129b8b612470628275181aeaf9e6",
-    "admin-run-verification-empty-dark.png": "ee8fc4dffc21e10c986ff2c22af4acf934f83c7fcb30f0a140fe8bfa8cb19242",
-    "admin-run-verification-scope-dark.png": "e80c916a65be0585a664131f6fb7057d0a24567d28168178ff52e60d7a0ec681",
-    "admin-settings-compact-light.png": "eaae1ecb58b9cf8662000a2050bad26940c4c6fe3cb72a2df639af838e6ef26c",
-    "admin-shutdown-confirmation.png": "177f014e1546384e8b3cf640cc63ead8701fdfee191e269b768fc98a76f228e6",
-    "admin-task-inline-dark.png": "c08b7c9d3a15ab4008fd4b2e6f789ffcc3c115b446458dffd2277d05a4cbcf52",
-    "admin-terminal-dark.png": "9866a5fcc6b6acf1fbfe02ddeae36fc1cf760239d10b562eb793d099ae819b2b",
+    "admin-common-configurations-light.png": "55661d835df96ab7887e2e003be450727c0f32d55a9e9705a8481bf2ae83860b",
+    "admin-config-explorer-dark.png": "1600b83856d0d4b90fe6681d4f6697e973e0fd24121a04fde45ba1c3cb2db4f4",
+    "admin-empty-light.png": "f4d42a63106a3bf3ab23d8fc1281988b2509fd530c8d321fbe678f4cb2b3b491",
+    "admin-mobile-390.png": "74a13dbd6111fa824e7c17911b1c2ee23adc4f045b32b81825781daf983a3796",
+    "admin-run-command-compact-light.png": "50a07c88693d406ce6a70e16e50e5471e081cd1726e8fce7d8523cab85f481b3",
+    "admin-run-verification-dark.png": "11e3d2ede25987e68dbc2c8f664aedb03c2d8b23877a5e150a6d88eb4ee2656d",
+    "admin-run-verification-empty-dark.png": "201438b6466ff61d811da5b62d86a72fd605930277a17c0afc1779d4f6e13fe6",
+    "admin-run-verification-scope-dark.png": "fe7be0a38329ec101a63ab673d69636ba1d9326a3e39bf30dfeac8b7ddd2e9fa",
+    "admin-settings-compact-light.png": "a257ec21920c58b303fe0471dde6cc0f7e83325f35dbb8d65a001b93b05d27c2",
+    "admin-shutdown-confirmation.png": "e342c8401ef5dff3b409cb10b0b2a9639e11b21dbfe6838cda31a0bedb7d05da",
+    "admin-task-inline-dark.png": "2dcbcab9b2f0f8a1b24fc3a5cba88a8eab4561e8d3c47e0a523036684fab7651",
+    "admin-terminal-dark.png": "eea7908609708608070fef5dda22cdab35af6d5973cfa7ce0e708ca45a441b6b",
     "anonymous-settings-login-light.png": "2590243d938aaaca9780df1edf2e7be8bb394ce38957fee016193d8bb9eb2e56",
     "anonymous-settings-login-mobile.png": "5579b9bbc1acadbdd172e0ea531ded7d8d1832c9cb690fce6791b0efb1a49e6b"
   },
@@ -83,11 +83,11 @@
   "resource_metrics": {
     "task_process_count": 0,
     "service_process_count": 2,
-    "idle_window_seconds": 6.017,
-    "server_rss_mib": 61.668,
-    "server_cpu_one_core_percent": 0.74,
-    "renderer_js_heap_mib": 8.849,
-    "renderer_idle_cpu_one_core_percent": 0.709,
+    "idle_window_seconds": 6.021,
+    "server_rss_mib": 61.785,
+    "server_cpu_one_core_percent": 0.983,
+    "renderer_js_heap_mib": 8.794,
+    "renderer_idle_cpu_one_core_percent": 1.016,
     "dom_nodes": 1868,
     "dom_documents": 2,
     "dom_event_listeners": 464,
@@ -195,6 +195,6 @@
     "task-source-path-list"
   ],
   "interaction_metrics": {
-    "terminal_to_tasks_next_paint_ms": 19.6
+    "terminal_to_tasks_next_paint_ms": 18.5
   }
 }

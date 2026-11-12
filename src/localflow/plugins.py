@@ -382,11 +382,6 @@ class PluginRegistry:
                         # Keep the validated source value alive until TaskService
                         # freezes its user-visible, absolute snapshot.
                         "source": values.get("source"),
-                        "custom": {
-                            **draft.custom,
-                            **({"_shell_login": values["shell_login"]}
-                               if values.get("shell_login") is not None and "_shell_login" in draft.custom else {}),
-                        },
                         "plugin_snapshot": snapshot,
                         "template": name,
                         "stop": stop,

@@ -1,0 +1,66 @@
+{
+  "baseline": "880aadb",
+  "user_clarification": "environment owned by core, command independent and always-on; no new public knobs",
+  "sources": [
+    {
+      "name": "vscode",
+      "url": "https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/platform/shell/node/shellEnv.ts",
+      "bytes": 8215,
+      "ok": true
+    },
+    {
+      "name": "jetbrains",
+      "url": "https://raw.githubusercontent.com/JetBrains/intellij-community/master/platform/util/src/com/intellij/util/EnvironmentUtil.java",
+      "bytes": 9769,
+      "ok": true
+    },
+    {
+      "name": "bash",
+      "url": "https://www.gnu.org/software/bash/manual/html_node/Bash-Startup-Files.html",
+      "bytes": 10645,
+      "ok": true
+    }
+  ],
+  "search_failure": {
+    "web": "error sending request",
+    "search_service": "HTTP request failed https://chatgpt.com/backend-api/ps/mcp",
+    "fallback": "official raw source and manual fetched successfully; FindSkills succeeded, no suitable install",
+    "impact": "broad search unavailable; design checked against official mature implementations and native shell probes"
+  },
+  "adopted": "per-instance bounded cached login resolution; private snapshots, existing family owner; no task-input injection",
+  "probe_compatibility": "BSD csh and tcsh native -l with own finite stdin succeeded; BSD expanded variable names limited to20",
+  "focused": "33 real source checks passed; directargv 4 red ->4green",
+  "source_scope_only": true,
+  "final_frozen": "required release matrix pending",
+  "actual_offline_eda": false,
+  "full_source": {
+    "name": "pytest",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "tests": "391",
+    "time": "85.656",
+    "timestamp": "2026-11-12T05:42:58.413505+00:00",
+    "hostname": "c4571098f2ad"
+  },
+  "http_source": "passed; direct argv/string, both login shells/backend combinations, A/B/A, cache, no schema switch, empty login failure",
+  "root_reference_backup_sha256": "3428721882ea6ca373d2189d50aa7f4364ff1b8e4fc676d34ff1e98f2f8335a5",
+  "final_focused": {
+    "name": "pytest",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "tests": "53",
+    "time": "9.756",
+    "timestamp": "2026-11-12T05:50:26.292902+00:00",
+    "hostname": "c4571098f2ad"
+  },
+  "cancellation": "ready boundary protects owner startup; real probe PID gone and private folder empty after cancellation",
+  "home_context": {
+    "red": "home-red.json",
+    "green": "home-green.json",
+    "scope": "real Bash/tcsh env and family owner; unchanged selection only stubbed to avoid unrelated dependencies in ephemeral base image",
+    "fix": "probe starts at account HOME; per-job PWD matches frozen cwd",
+    "final_linux_targets": "3 shell relative source cases and updated raw-argv PWD assertions in required release CI"
+  }
+}

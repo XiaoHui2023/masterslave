@@ -1,0 +1,14 @@
+[
+  {
+    "shell": "bash",
+    "expected": "from-home",
+    "actual": "from-home",
+    "selection_only_stubbed": true
+  },
+  {
+    "shell": "tcsh",
+    "expected": "from-home",
+    "actual": "from-home",
+    "selection_only_stubbed": true
+  }
+]

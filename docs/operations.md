@@ -80,4 +80,4 @@ sudo -u localflow ./localflow --workspace /srv/localflow --data /var/lib/localfl
 
 不要手工清理运行中的 `cache/bundles`。服务日志按文件大小轮转，任务历史和终态日志按保留期与总量清理，数据库与WAL受现有配额约束；长期任务日志默认保留完整内容并受磁盘保留空间保护。用户任务本身的磁盘、内存及CPU消耗仍由任务内容、并发设置和系统资源限制决定。
 
-EDA环境排查先区分控制器导出环境、Shell启动配置和systemd用户manager三层。任务日志的 `process.shell` 指明 `native-login`、`login-files` 或 `interactive`；不要仅凭显示的 `-ic` 判定是否读了.login。若使用系统服务启动，应在同账号服务启动环境或该账号登录配置中设置工具链；从交互终端手动export/setenv后需要重启控制器才能更新它的基础环境。每任务的source仍适合项目独立的工具链版本，避免把项目变量导入全局用户manager。
+EDA环境排查区分控制器基础环境、同账号登录配置、任务项目source和systemd manager四层。核心首次执行自动准备并缓存登录环境，服务日志 `task environment prepared` 仅报告数量和耗时，不记录值。`login environment preparation failed` 表示登录Shell失败、空/异常/超限结果或探测超时；任务不会继续以缺失环境运行。修正同账号登录配置后重启LocalFlow重新准备，不需要改command或开启选项。环境探测不会提供真实终端，登录配置中的阻塞输入、无限输出或长期后台子程序可能导致准备失败；Shell别名和非导出变量也不是可传递给直接程序的进程环境。其它终端后来的临时export/setenv不会反向更新已运行实例。不要全局import-environment污染其它实例。

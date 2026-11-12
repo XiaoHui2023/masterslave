@@ -204,6 +204,9 @@ async def test_staticx_systemd_supervisor_reenters_outer_executable(
     monkeypatch.setattr(executor_module.sys, "executable", str(inner))
     monkeypatch.setenv("STATICX_PROG_PATH", str(outer))
     monkeypatch.setattr(executor_module.asyncio, "create_subprocess_exec", create_subprocess)
-    await SystemdExecutor(tmp_path).start(task, tmp_path / "logs" / "output.log")
+    executor = SystemdExecutor(tmp_path)
+    # The frozen launcher unit uses fake executable paths, after preparation.
+    executor._environment._environment = {"PATH": "/usr/bin:/bin"}
+    await executor.start(task, tmp_path / "logs" / "output.log")
     assert captured[-1] == str(outer)
     assert str(inner) not in captured

@@ -646,6 +646,44 @@
       },
       "resolution_evidence": "quality/evidence/shell-environment/research.json",
       "resolution_scope": "source and local PyInstaller candidate; final staticx/publication verified separately before delivery"
+    },
+    {
+      "id": "LF-ENV-003",
+      "summary": "环境准备依赖command形态且引入逐任务开关",
+      "actual": "880aadb公开程序直接argv取不到.login变量；用户澄清command仅供参考，默认环境管理不能要求修改业务命令或添加开关",
+      "expected": "核心实例级默认准备同账号登录环境，所有command形态和后端共享，失败有界可见、无公开开关",
+      "status": "resolved",
+      "owner_paths": [
+        "src/localflow/task_environment.py",
+        "src/localflow/executor.py",
+        "src/localflow/process_owner.py"
+      ],
+      "entrypoint": {
+        "kind": "public_api",
+        "description": "unchanged direct executable, login profiles and two backends"
+      },
+      "reproduction_attempts": [
+        {
+          "result": "reproduced",
+          "evidence": "quality/evidence/default-environment/public-red.json",
+          "method": "actual old public binary through HTTP"
+        },
+        {
+          "result": "reproduced",
+          "evidence": "quality/evidence/default-environment/direct-red.xml",
+          "method": "four real shell/backend combinations"
+        }
+      ],
+      "runner_paths": [
+        "tests_target/test_task_environment.py",
+        "tools/reproduce_task_environment.py",
+        ".github/workflows/release.yml"
+      ],
+      "oracle": {
+        "description": "raw argv receives exported login values; independent cache, bounded failure, private cleanup and no public switch"
+      },
+      "resolution_evidence": "quality/evidence/default-environment/research.json",
+      "resolution_scope": "current native source checks and real HTTP; final frozen/publication separately required before final delivery"
     }
   ]
 }

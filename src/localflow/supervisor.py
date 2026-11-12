@@ -72,8 +72,6 @@ def supervise(root: Path, task_id: str) -> int:
         else:
             for source_file in task.get("custom", {}).get("_source_files", []):
                 log.write(lifecycle_line("process.source", path=str(source_file)))
-        if "_shell_login" in task.get("custom", {}):
-            log.write(lifecycle_line("process.shell", shell=task["command"][0], mode=launch.get("shell_mode", "legacy")))
         log.write(lifecycle_line("process.command", cwd=task["working_directory"], command=shown_command))
         log.write(lifecycle_line("process.started", pid=child_pid, terminal="pty"))
         while True:

@@ -93,6 +93,7 @@ No mock-only result can satisfy a target-platform metric.
 
 ## 终端与控制器环境
 
-- 字符串任务csh/tcsh默认加载登录配置，tcsh原生argv0登录，BSDcsh显式login文件兼容；不能将-ic机械改-lic，也不能向任务stdin注入命令。原始argv保持原样，默认bash交互行为保留。
-- systemd服务环境来自manager，必须通过任务私有0600快照传递控制器导出环境并消费即删；禁止全局import-environment。冻结任务还原用户LD_LIBRARY_PATH与TMPDIR并过滤loader状态，启动loader自身仍保留其重入合同。
-- tools/reproduce_task_environment.py对最终制品验证双后端、两shell、双实例A/B/A、登录关闭与原始argv；CI三LTS均执行，不能以源测试代替。用户实际EDA安装/许可证未访问须明确边界。
+- 登录环境是实例级默认能力，与command形态无关；首个任务有界准备、并发共用且缓存，失败不静默回退。无shell_login开关，旧字段仅兼容忽略。直接argv不改，任务source/cwd/交互语义保留。
+- 探测独占自己的有限stdin，csh/tcsh原生-l；BSDcsh变量名展开最长20字符。探测子树复用原owner，10秒、1MiB及取消清理只用于探测，不传播给业务任务。
+- systemd经私有0600启动快照取得同一环境并消费即删，禁止全局import-environment。冻结loader状态、库路径及用户临时目录仍由task_environment统一恢复。
+- reproduce_task_environment.py在最终制品验证双后端、双登录shell、直接argv/字符串、A/B/A、一次缓存、空登录失败不执行用户任务和隐私；CI三LTS必跑。现场EDA/许可证未访问须明确边界。

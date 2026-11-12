@@ -1,0 +1,20 @@
+[
+  {
+    "name": "vscode",
+    "url": "https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/platform/shell/node/shellEnv.ts",
+    "bytes": 8215,
+    "ok": true
+  },
+  {
+    "name": "jetbrains",
+    "url": "https://raw.githubusercontent.com/JetBrains/intellij-community/master/platform/util/src/com/intellij/util/EnvironmentUtil.java",
+    "bytes": 9769,
+    "ok": true
+  },
+  {
+    "name": "bash",
+    "url": "https://www.gnu.org/software/bash/manual/html_node/Bash-Startup-Files.html",
+    "bytes": 10645,
+    "ok": true
+  }
+]

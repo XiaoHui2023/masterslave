@@ -19,7 +19,8 @@ from typing import Protocol
 from .control import control_socket_path
 from .log_files import BoundedLogWriter, lifecycle_line
 from .models import TaskRecord, command_for_log
-from .task_environment import controller_environment, shell_launch, write_private_json
+from .process_owner import owner_bootstrap
+from .task_environment import TaskEnvironment, write_private_json
 
 logger = logging.getLogger(__name__)
 
@@ -75,6 +76,7 @@ class SubprocessExecutor:
         self._owners: dict[str, tempfile.TemporaryDirectory] = {}
         self.task_log_max_bytes = task_log_max_bytes
         self.keep_free_bytes = keep_free_bytes
+        self._environment = TaskEnvironment()
 
     async def start(self, task: TaskRecord, log_path: Path) -> StartResult:
         workdir = Path(task.working_directory)
@@ -86,7 +88,14 @@ class SubprocessExecutor:
             log.write(lifecycle_line("executor.start_failed", error=str(error)))
             log.close()
             raise error
-        kwargs: dict[str, object] = {"env": controller_environment()}
+        try:
+            environment = await self._environment.get(log_path.parent.parent.parent)
+        except BaseException as exc:
+            log.write(lifecycle_line("executor.start_failed", error=f"{type(exc).__name__}: {exc}"))
+            log.close()
+            raise
+        environment["PWD"] = str(workdir.resolve())
+        kwargs: dict[str, object] = {"env": environment}
         if os.name == "nt":
             kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
         else:
@@ -95,18 +104,9 @@ class SubprocessExecutor:
         command = list(task.command)
         if sys.platform == "linux":
             owner = tempfile.TemporaryDirectory(prefix="lf-owner-", dir=log_path.parent)
-            launch = shell_launch(task.command, bool(task.custom.get("_shell_login")))
-            write_private_json(Path(owner.name) / "launch.json", {**launch, "environment": controller_environment()})
-            kwargs["env"] = {
-                **os.environ, "LOCALFLOW_PROCESS_OWNER": owner.name,
-                "LOCALFLOW_INTERNAL_MODE": "process-owner",
-                "LOCALFLOW_RUNTIME_STATE_ROOT": str(log_path.parent.parent.parent.resolve()),
-                "PYINSTALLER_RESET_ENVIRONMENT": "1",
-            }
-            if getattr(sys, "frozen", False):
-                command = [os.environ.get("STATICX_PROG_PATH", sys.executable), *command]
-            else:
-                command = [sys.executable, "-m", "localflow.process_owner", *command]
+            launch = {"argv": list(task.command), "executable": task.command[0], "environment": environment}
+            write_private_json(Path(owner.name) / "launch.json", launch)
+            command, kwargs["env"] = owner_bootstrap(command, Path(owner.name), log_path.parent.parent.parent)
         try:
             shown_command = command_for_log(task.command, str(workdir))
             source_invocations = task.custom.get("_source_invocations", [])
@@ -124,8 +124,6 @@ class SubprocessExecutor:
             else:
                 for source_file in task.custom.get("_source_files", []):
                     log.write(lifecycle_line("process.source", path=str(source_file)))
-            if "_shell_login" in task.custom and owner is not None:
-                log.write(lifecycle_line("process.shell", shell=task.command[0], mode=launch["shell_mode"]))
             log.write(lifecycle_line("process.command", cwd=str(workdir), command=shown_command))
             process = await asyncio.create_subprocess_exec(
                 *command,
@@ -282,6 +280,7 @@ class SystemdExecutor:
         self.root = root
         self.task_log_max_bytes = task_log_max_bytes
         self.keep_free_bytes = keep_free_bytes
+        self._environment = TaskEnvironment()
         self._version: int | None = None
         self._version_lock = asyncio.Lock()
 
@@ -330,8 +329,9 @@ class SystemdExecutor:
         descriptor.parent.mkdir(parents=True, exist_ok=True)
         payload = task.model_dump(mode="json")
         environment_path = descriptor.with_suffix(".env.json")
-        launch = shell_launch(task.command, bool(task.custom.get("_shell_login")))
-        write_private_json(environment_path, {**launch, "environment": controller_environment()})
+        environment = await self._environment.get(self.root)
+        environment["PWD"] = task.working_directory
+        write_private_json(environment_path, {"argv": list(task.command), "executable": task.command[0], "environment": environment})
         payload["_localflow"] = {
             "task_log_max_bytes": self.task_log_max_bytes,
             "keep_free_bytes": self.keep_free_bytes,

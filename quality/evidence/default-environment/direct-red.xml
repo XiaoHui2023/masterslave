@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="4" skipped="0" tests="4" time="2.023" timestamp="2026-11-12T05:31:11.199667+00:00" hostname="c4571098f2ad"><testcase classname="tests_target.test_task_environment" name="test_direct_program_gets_login_environment_without_command_rewrite[/bin/csh-subprocess]" time="0.308"><failure message="AssertionError: assert [None, None] == ['login-value', 'rc-value']&#10;  &#10;  At index 0 diff: None != 'login-value'&#10;  Use -v to get more diff">tmp_path = PosixPath('/tmp/pytest-of-localflow/pytest-0/test_direct_program_gets_login0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7f1a6eb06c30&gt;
+backend = 'subprocess', shell = '/bin/csh'
+
+    @pytest.mark.parametrize("backend", ["subprocess", "systemd"])
+    @pytest.mark.parametrize("shell", ["/bin/csh", "/bin/tcsh"])
+    @pytest.mark.asyncio
+    async def test_direct_program_gets_login_environment_without_command_rewrite(tmp_path, monkeypatch, backend, shell):
+        home, root = tmp_path / "home", tmp_path / "state"
+        home.mkdir()
+        initialize_root(root)
+        (home / ".cshrc").write_text("setenv LF_QA_RC rc-value\n")
+        (home / ".login").write_text("setenv LF_QA_LOGIN login-value\n")
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("SHELL", shell)
+        monkeypatch.delenv("LF_QA_LOGIN", raising=False)
+        store = Store(root / "runtime/localflow.db")
+        executor = SystemdExecutor(root) if backend == "systemd" else SubprocessExecutor()
+        service = TaskService(root, store, executor)
+        command = ["/usr/bin/python3", "-c", "import os,json;from pathlib import Path;Path('env.json').write_text(json.dumps([os.getenv('LF_QA_LOGIN'),os.getenv('LF_QA_RC')]))"]
+        task = service.submit(TaskCreate(name="direct", working_directory=str(root), command=command))
+        await service.start()
+        try:
+            result = await finished(store, task)
+            assert result.state == "succeeded"
+            assert result.command == command
+&gt;           assert json.loads((root / "env.json").read_text()) == ["login-value", "rc-value"]
+E           AssertionError: assert [None, None] == ['login-value', 'rc-value']
+E             
+E             At index 0 diff: None != 'login-value'
+E             Use -v to get more diff
+
+work/tests_target/test_task_environment.py:180: AssertionError</failure></testcase><testcase classname="tests_target.test_task_environment" name="test_direct_program_gets_login_environment_without_command_rewrite[/bin/csh-systemd]" time="0.445"><failure message="AssertionError: assert [None, None] == ['login-value', 'rc-value']&#10;  &#10;  At index 0 diff: None != 'login-value'&#10;  Use -v to get more diff">tmp_path = PosixPath('/tmp/pytest-of-localflow/pytest-0/test_direct_program_gets_login1')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7f1a6eb1f470&gt;
+backend = 'systemd', shell = '/bin/csh'
+
+    @pytest.mark.parametrize("backend", ["subprocess", "systemd"])
+    @pytest.mark.parametrize("shell", ["/bin/csh", "/bin/tcsh"])
+    @pytest.mark.asyncio
+    async def test_direct_program_gets_login_environment_without_command_rewrite(tmp_path, monkeypatch, backend, shell):
+        home, root = tmp_path / "home", tmp_path / "state"
+        home.mkdir()
+        initialize_root(root)
+        (home / ".cshrc").write_text("setenv LF_QA_RC rc-value\n")
+        (home / ".login").write_text("setenv LF_QA_LOGIN login-value\n")
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("SHELL", shell)
+        monkeypatch.delenv("LF_QA_LOGIN", raising=False)
+        store = Store(root / "runtime/localflow.db")
+        executor = SystemdExecutor(root) if backend == "systemd" else SubprocessExecutor()
+        service = TaskService(root, store, executor)
+        command = ["/usr/bin/python3", "-c", "import os,json;from pathlib import Path;Path('env.json').write_text(json.dumps([os.getenv('LF_QA_LOGIN'),os.getenv('LF_QA_RC')]))"]
+        task = service.submit(TaskCreate(name="direct", working_directory=str(root), command=command))
+        await service.start()
+        try:
+            result = await finished(store, task)
+            assert result.state == "succeeded"
+            assert result.command == command
+&gt;           assert json.loads((root / "env.json").read_text()) == ["login-value", "rc-value"]
+E           AssertionError: assert [None, None] == ['login-value', 'rc-value']
+E             
+E             At index 0 diff: None != 'login-value'
+E             Use -v to get more diff
+
+work/tests_target/test_task_environment.py:180: AssertionError</failure></testcase><testcase classname="tests_target.test_task_environment" name="test_direct_program_gets_login_environment_without_command_rewrite[/bin/tcsh-subprocess]" time="0.243"><failure message="AssertionError: assert [None, None] == ['login-value', 'rc-value']&#10;  &#10;  At index 0 diff: None != 'login-value'&#10;  Use -v to get more diff">tmp_path = PosixPath('/tmp/pytest-of-localflow/pytest-0/test_direct_program_gets_login2')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7f1a6eb1e8a0&gt;
+backend = 'subprocess', shell = '/bin/tcsh'
+
+    @pytest.mark.parametrize("backend", ["subprocess", "systemd"])
+    @pytest.mark.parametrize("shell", ["/bin/csh", "/bin/tcsh"])
+    @pytest.mark.asyncio
+    async def test_direct_program_gets_login_environment_without_command_rewrite(tmp_path, monkeypatch, backend, shell):
+        home, root = tmp_path / "home", tmp_path / "state"
+        home.mkdir()
+        initialize_root(root)
+        (home / ".cshrc").write_text("setenv LF_QA_RC rc-value\n")
+        (home / ".login").write_text("setenv LF_QA_LOGIN login-value\n")
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("SHELL", shell)
+        monkeypatch.delenv("LF_QA_LOGIN", raising=False)
+        store = Store(root / "runtime/localflow.db")
+        executor = SystemdExecutor(root) if backend == "systemd" else SubprocessExecutor()
+        service = TaskService(root, store, executor)
+        command = ["/usr/bin/python3", "-c", "import os,json;from pathlib import Path;Path('env.json').write_text(json.dumps([os.getenv('LF_QA_LOGIN'),os.getenv('LF_QA_RC')]))"]
+        task = service.submit(TaskCreate(name="direct", working_directory=str(root), command=command))
+        await service.start()
+        try:
+            result = await finished(store, task)
+            assert result.state == "succeeded"
+            assert result.command == command
+&gt;           assert json.loads((root / "env.json").read_text()) == ["login-value", "rc-value"]
+E           AssertionError: assert [None, None] == ['login-value', 'rc-value']
+E             
+E             At index 0 diff: None != 'login-value'
+E             Use -v to get more diff
+
+work/tests_target/test_task_environment.py:180: AssertionError</failure></testcase><testcase classname="tests_target.test_task_environment" name="test_direct_program_gets_login_environment_without_command_rewrite[/bin/tcsh-systemd]" time="0.437"><failure message="AssertionError: assert [None, None] == ['login-value', 'rc-value']&#10;  &#10;  At index 0 diff: None != 'login-value'&#10;  Use -v to get more diff">tmp_path = PosixPath('/tmp/pytest-of-localflow/pytest-0/test_direct_program_gets_login3')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7f1a6eb1fb60&gt;
+backend = 'systemd', shell = '/bin/tcsh'
+
+    @pytest.mark.parametrize("backend", ["subprocess", "systemd"])
+    @pytest.mark.parametrize("shell", ["/bin/csh", "/bin/tcsh"])
+    @pytest.mark.asyncio
+    async def test_direct_program_gets_login_environment_without_command_rewrite(tmp_path, monkeypatch, backend, shell):
+        home, root = tmp_path / "home", tmp_path / "state"
+        home.mkdir()
+        initialize_root(root)
+        (home / ".cshrc").write_text("setenv LF_QA_RC rc-value\n")
+        (home / ".login").write_text("setenv LF_QA_LOGIN login-value\n")
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("SHELL", shell)
+        monkeypatch.delenv("LF_QA_LOGIN", raising=False)
+        store = Store(root / "runtime/localflow.db")
+        executor = SystemdExecutor(root) if backend == "systemd" else SubprocessExecutor()
+        service = TaskService(root, store, executor)
+        command = ["/usr/bin/python3", "-c", "import os,json;from pathlib import Path;Path('env.json').write_text(json.dumps([os.getenv('LF_QA_LOGIN'),os.getenv('LF_QA_RC')]))"]
+        task = service.submit(TaskCreate(name="direct", working_directory=str(root), command=command))
+        await service.start()
+        try:
+            result = await finished(store, task)
+            assert result.state == "succeeded"
+            assert result.command == command
+&gt;           assert json.loads((root / "env.json").read_text()) == ["login-value", "rc-value"]
+E           AssertionError: assert [None, None] == ['login-value', 'rc-value']
+E             
+E             At index 0 diff: None != 'login-value'
+E             Use -v to get more diff
+
+work/tests_target/test_task_environment.py:180: AssertionError</failure></testcase></testsuite></testsuites>

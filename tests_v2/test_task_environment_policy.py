@@ -4,11 +4,13 @@ import json
 import os
 import sys
 
-from localflow.models import TaskCreate, freeze_command_working_directory
+import pytest
+
+from localflow.models import CommonConfigFields, TaskCreate
 from localflow.task_environment import (
+    TaskEnvironment,
     consume_launch,
     controller_environment,
-    shell_launch,
     write_private_json,
 )
 
@@ -54,19 +56,55 @@ def test_source_keeps_user_library_path(monkeypatch):
     assert controller_environment()["LD_LIBRARY_PATH"] == "/real/user/path"
 
 
-def test_login_policy_preserves_raw_argv_and_bash_default(tmp_path):
+def test_command_shape_and_obsolete_switch_do_not_select_environment(tmp_path):
     def task(command, **kwargs):
         return TaskCreate(name="test", working_directory=str(tmp_path), command=command, **kwargs)
 
     argv = ["/bin/csh", "-ic", "echo raw"]
-    raw = task(argv)
-    assert raw.command == argv and "_shell_login" not in raw.custom
-    assert task("echo login", shell="/bin/csh").custom["_shell_login"] is True
-    assert (
-        task("echo interactive", shell="/bin/csh", shell_login=False).custom["_shell_login"]
-        is False
-    )
-    assert task("echo interactive", shell="/bin/bash").custom.get("_shell_login", False) is False
-    explicit = task("echo login", shell="/bin/bash", shell_login=True)
-    launch = shell_launch(freeze_command_working_directory(explicit.command, str(tmp_path)), True)
-    assert launch["executable"] == "/bin/bash" and launch["argv"][0] == "-bash"
+    assert task(argv).command == argv
+    for shell in ("/bin/csh", "/bin/bash"):
+        for flag in (None, False, True):
+            value = task("echo test", shell=shell, shell_login=flag)
+            assert "_shell_login" not in value.custom
+            assert value.command[0:2] == [shell, "-ic"]
+    assert "shell_login" not in TaskCreate.model_json_schema()["properties"]
+    assert "shell_login" not in CommonConfigFields.model_json_schema()["properties"]
+
+
+@pytest.mark.asyncio
+async def test_instance_environment_resolves_once_and_returns_independent_copies(tmp_path, monkeypatch):
+    import asyncio
+
+    monkeypatch.setattr(sys, "platform", "linux")
+    calls = []
+
+    async def resolve(self, base, root):
+        calls.append(root)
+        await asyncio.sleep(0.01)
+        return {"LF_QA_LOGIN": root.name}
+
+    monkeypatch.setattr(TaskEnvironment, "_resolve", resolve)
+    owner = TaskEnvironment()
+    results = await asyncio.gather(*(owner.get(tmp_path) for _ in range(5)))
+    assert len(calls) == 1
+    results[0]["LF_QA_LOGIN"] = "changed"
+    assert (await owner.get(tmp_path))["LF_QA_LOGIN"] == tmp_path.name
+    other = TaskEnvironment()
+    assert (await other.get(tmp_path / "other"))["LF_QA_LOGIN"] == "other"
+
+
+@pytest.mark.asyncio
+async def test_resolution_failure_is_cached_instead_of_silent_fallback(tmp_path, monkeypatch):
+    monkeypatch.setattr(sys, "platform", "linux")
+    calls = []
+
+    async def fail(self, base, root):
+        calls.append(root)
+        raise RuntimeError("shell exited 2")
+
+    monkeypatch.setattr(TaskEnvironment, "_resolve", fail)
+    owner = TaskEnvironment()
+    for _ in range(2):
+        with pytest.raises(RuntimeError, match="shell exited 2.*restart LocalFlow"):
+            await owner.get(tmp_path)
+    assert len(calls) == 1

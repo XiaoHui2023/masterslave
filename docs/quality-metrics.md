@@ -139,5 +139,7 @@
 | QM-077 离线systemd兼容与停止诊断 | 249拒绝kill-whom、老版本不支持collect或Type=exec、动作错误中断升级 | 229至255参数边界、真实249旧制品停止反例、20.04/22.04/24.04最终单文件stop与恢复；保持auto无manager回退 |
 | QM-078 冻结网页与运行资源持久化 | tmp清理后刷新500，静态依赖仍指向系统tmp；只复制HTML掩盖动态库风险 | 旧源码与公开单文件删除index红基线；入口快照与私有运行目录；最终三LTS删除入口后刷新、assets与revision验证 |
 | QM-079 长期运行缓存与资源边界 | 清理活跃任务bundle、崩溃目录积累、刷新FD/RSS持续增长、磁盘不足仍解包 | flock活跃/死锁对照、symlink拒绝、40轮回收、空间不足拒绝；最终程序500刷新与4次重启实测，保持原配额与终态清理 |
-| QM-080 登录Shell与交互环境 | csh -ic不读.login、误用-lic、登录后cwd偏移、source和argv语义破坏 | BSDcsh与tcsh真实红基线、两后端login/rc/cwd、禁用登录与argv旁路；最终单文件原生tcsh与BSD兼容配置验证 |
+| QM-080 登录Shell与交互环境 | csh -ic不读.login、误用-lic、登录后cwd偏移、source和argv语义破坏 | BSDcsh与tcsh真实红基线、两后端login/rc/cwd、旧开关不影响默认准备与argv不改；最终单文件原生BSDcsh/tcsh独立环境探测 |
 | QM-081 控制器环境与manager隔离 | 缺EDA环境、manager旧值污染、多实例串扰、环境值泄漏、loader的lib/tmp路径进入任务 | 私有快照0600消费删除、manager陈旧值对照、A/B/A双实例、值不进API/日志、原始LD与TMP恢复；最终三LTS两后端验证 |
+
+| QM-082 默认环境所有权与有界探测 | 只给字符串加载环境、每任务重复探测、失败静默回退、探测泄漏或限制扩散 | 两后端直接程序旧制品反例与修后对照、并发单次缓存/实例隔离、真实exit/空输出/超时/体积上限、保留任务家族与source回归；最终三LTS单文件 |
