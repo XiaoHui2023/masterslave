@@ -1,0 +1,61 @@
+{
+  "sources": [
+    "https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/platform/shell/node/shellEnv.ts",
+    "https://code.visualstudio.com/docs/terminal/profiles",
+    "https://raw.githubusercontent.com/tcsh-org/tcsh/master/tcsh.man.in",
+    "https://www.freedesktop.org/software/systemd/man/249/systemd-run.html",
+    "https://slurm.schedmd.com/sbatch.html",
+    "https://www.gnu.org/software/bash/manual/html_node/Bash-Startup-Files.html"
+  ],
+  "comparisons": {
+    "VSCode": "bounded/cached login env is mature, but current csh resolver still -ic so it does not solve .login by itself",
+    "Slurm": "explicit per-job export rather than daemon-manager ambient environment",
+    "systemd_scope": "inherits caller but synchronous parent ownership conflicts with detached recoverable task service",
+    "global_import_environment": "rejected; changes other instances and global manager state",
+    "adopted": "private per-job environment transport; native tcsh login and BSDcsh login-file compatibility; no stdin injection"
+  },
+  "baseline": "csh and tcsh no-login; systemd actual [None,stale] instead of controller EDA",
+  "rejected_login_paths": [
+    "BSDcsh argv0 plus -c does not load .login",
+    "-l only with command injected through stdin is not reliable and steals terminal input"
+  ],
+  "source_evidence": "22 focused checks plus HTTP A/B/A two backends passed",
+  "final_frozen": "required in release CI on Ubuntu20/22/24, pending",
+  "actual_offline_eda": "not accessed",
+  "failures_recovered": [
+    "official tcsh.man 404 resolved via tcsh.man.in",
+    "fixture shutdown method corrected before red baseline",
+    "private-value assertion corrected from variable name to actual value",
+    "unit/target basename collision resolved by distinct module name"
+  ],
+  "local_pyinstaller": "actual frozen candidate both backends/A-B-A/login/optout/privacy/user lib and tmp passed; not final staticx",
+  "public_binary_baseline": "b65b6ba raw EDA/license absent, manager stale, LD_LIBRARY_PATH contains _MEI and TMPDIR helper bundle",
+  "full_linux_source": {
+    "name": "pytest",
+    "errors": "0",
+    "failures": "0",
+    "skipped": "0",
+    "tests": "381",
+    "time": "71.655",
+    "timestamp": "2026-11-12T04:06:45.708416+00:00",
+    "hostname": "3ad3218ae926"
+  },
+  "promotion": {
+    "tier": "project-owned task lifecycle",
+    "reason": "task metadata, storage owner and native shell compatibility are project contracts; portable policy promoted to existing offline-task-recovery reference",
+    "public_library_changed": false,
+    "contrasting_cases": [
+      "systemd vs subprocess",
+      "tcsh native vs BSDcsh compatibility",
+      "raw argv vs strings",
+      "A/B/A vs polluted global manager"
+    ]
+  },
+  "quality_oracle_calibration": {
+    "failure": "Escape-dismissed hovered Radix trigger has no new pointer entry",
+    "red": ".qa/shell-environment-20261112/tooltip-calibration-before.log",
+    "green": ".qa/shell-environment-20261112/tooltip-calibration-after.log",
+    "repair": "move pointer off before initial hover; preserve visibility, stacking, geometry, focus and Escape assertions; add actual acceptance regression",
+    "focus": "Repeated focused trigger requires blur before fresh focus; double-call red/green and missing-content rejection calibrated"
+  }
+}

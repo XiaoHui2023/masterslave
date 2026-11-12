@@ -79,3 +79,5 @@ sudo -u localflow ./localflow --workspace /srv/localflow --data /var/lib/localfl
 长期运行时应将 `--data` 指向持久且当前用户可写的目录，默认工作目录的 `.localflow` 即可；不要将状态根设在系统 `/tmp`。冻结程序会自动将持续使用的运行资源移到该根的 `cache/bundles`，权限为0700，无需手动导出TMPDIR。首次引导仍可能短暂解包到系统临时目录，开始服务前会重新进入受保护实例。正常退出由loader清理解包内容；崩溃残留在下次启动及维护周期按租约回收，每次至多16个，活跃家族不会被清理。空间不足时启动明确拒绝，不静默切回系统tmp。
 
 不要手工清理运行中的 `cache/bundles`。服务日志按文件大小轮转，任务历史和终态日志按保留期与总量清理，数据库与WAL受现有配额约束；长期任务日志默认保留完整内容并受磁盘保留空间保护。用户任务本身的磁盘、内存及CPU消耗仍由任务内容、并发设置和系统资源限制决定。
+
+EDA环境排查先区分控制器导出环境、Shell启动配置和systemd用户manager三层。任务日志的 `process.shell` 指明 `native-login`、`login-files` 或 `interactive`；不要仅凭显示的 `-ic` 判定是否读了.login。若使用系统服务启动，应在同账号服务启动环境或该账号登录配置中设置工具链；从交互终端手动export/setenv后需要重启控制器才能更新它的基础环境。每任务的source仍适合项目独立的工具链版本，避免把项目变量导入全局用户manager。

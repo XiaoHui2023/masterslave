@@ -287,6 +287,7 @@ COMMON_CONFIG_FIELDS = frozenset(
         "name",
         "working_directory",
         "shell",
+        "shell_login",
         "source",
         "command",
         "labels",
@@ -308,6 +309,7 @@ class CommonConfigFields(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=200)
     working_directory: str | None = Field(default=None, min_length=1)
     shell: str | None = Field(default=None, min_length=1)
+    shell_login: bool | None = None
     source: SourceInput | None = None
     command: CommandInput | None = None
     labels: list[str] | None = Field(default=None, max_length=64)
@@ -375,6 +377,7 @@ class TaskCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     working_directory: str = Field(min_length=1)
     shell: str | None = Field(default=None, min_length=1, exclude=True)
+    shell_login: bool | None = Field(default=None, exclude=True)
     source: SourceInput | None = Field(default=None, exclude=True)
     command: list[str]
     labels: list[str] = Field(default_factory=list, max_length=64)
@@ -399,6 +402,16 @@ class TaskCreate(BaseModel):
         if isinstance(value, list) and info.data.get("source"):
             raise ValueError("source is only valid with a string command")
         return normalize_command(value, info.data.get("shell"))
+
+    @model_validator(mode="after")
+    def freeze_shell_login_policy(self):
+        if len(self.command) >= 3 and self.command[1] == "-ic" and self.command[2].startswith(_SHELL_CWD_SENTINEL):
+            login = self.shell_login
+            if login is None:
+                login = Path(self.command[0]).name in {"csh", "tcsh"}
+            if login or self.shell_login is not None or Path(self.command[0]).name in {"csh", "tcsh"}:
+                self.custom = {**self.custom, "_shell_login": login}
+        return self
 
     @field_validator("source", mode="before")
     @classmethod

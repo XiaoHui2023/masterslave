@@ -64,7 +64,7 @@ working_directory: .
 command: "printf 'hello world\\n' > hello-world.txt"
 ```
 
-运行后在 LocalFlow 配置根生成 `hello-world.txt`。把 `working_directory` 和 `command` 改成自己的目录与命令即可。所有可运行配置都必须显式给出工作目录；绝对路径原样使用，相对路径统一以 LocalFlow 配置根为基准，并在预演和入队前冻结成绝对路径。字符串 `command` 自动选择服务进程的 `$SHELL`，缺失时读取该运行用户的 passwd 登录 Shell，并以 `<shell> -ic` 加载 `.bashrc`、`.cshrc`、`.zshrc` 或该 Shell 自己的交互启动配置，因此任意插件都能使用同一账号日常终端中的函数和别名。配置可用 `shell: /bin/bash` 等显式覆盖；交互启动文件执行完后，核心再次切回冻结工作目录。参数列表例如 `command: [python3, -u, script.py]` 始终完全绕过 Shell，不能同时设置 `shell`。任务快照最终统一保存为参数数组。
+运行后在 LocalFlow 配置根生成 `hello-world.txt`。把 `working_directory` 和 `command` 改成自己的目录与命令即可。所有可运行配置都必须显式给出工作目录；绝对路径原样使用，相对路径统一以 LocalFlow 配置根为基准，并在预演和入队前冻结成绝对路径。字符串 `command` 自动选择服务进程的 `$SHELL`，缺失时读取该运行用户的 passwd 登录 Shell，并加载该 Shell 的交互配置。csh/tcsh 字符串任务默认还读取同账号的登录配置：tcsh 使用原生登录调用，BSD csh 在交互配置后显式 source `/etc/csh.login` 与 `~/.login`；不能把 `-ic` 简单替换为 `-lic`。其它 Shell 默认保留交互模式以兼容现有别名；`shell_login: true` 可显式选择登录模式，`false` 可关闭 csh/tcsh 的自动登录配置，因此任意插件都能使用同一账号日常终端中的函数和别名。配置可用 `shell: /bin/bash` 等显式覆盖；交互启动文件执行完后，核心再次切回冻结工作目录。参数列表例如 `command: [python3, -u, script.py]` 始终完全绕过 Shell，不能同时设置 `shell`。任务快照最终统一保存为参数数组。
 
 ## 验证仿真
 
@@ -126,3 +126,5 @@ YAML 使用 `python-library-configlib >= 0.1.11` 的显式 `!include`、根路�
 整个 `config/`、`plugins/`，其中的目录或单个文件都可以是软链接。读取和编辑跟随目标，但保留链接目录项；移动或重命名软链接移动链接本身，复制软链接复制链接文本，删除软链接不删除目标。目录移动、复制或删除若会让原本可解析的 `!include` 失效，操作会回滚。HTTP 路径仍只接受以 `config/` 或 `plugins/` 开头的词法路径，禁止绝对路径和 `..`；外部目标必须由本机所有者预先创建软链接才能获得能力。
 
 原生文件事件对嵌套软链接的跟随行为不一致，因此服务每秒进行一次有界内容哈希校对。网页和 AI Agent 修改 `config/` 或顶层插件文件后，另一侧无需刷新按钮即可看到变化。
+
+任务基础环境取自启动 LocalFlow 的控制器进程，systemd 和 subprocess 后端一致；按任务通过0600私有快照传递，启动后消费即删，不调用全局 `systemctl import-environment`。因此从已初始化 EDA 环境的终端启动 LocalFlow，导出的 PATH、许可证变量和用户库路径会进入任务。服务另以其它账号启动时读取的是那个账号的HOME与启动配置，不能借用另一个账号的终端环境；其它终端后来执行的 `setenv` 也不能反向更新已启动控制器。csh使用 `setenv` 导出变量。登录配置和显式source可能继续覆盖基础环境，最终仍会恢复冻结的任务工作目录。数组命令始终不加载Shell配置。LocalFlow不主动输出完整环境，用户脚本自行打印的内容仍按正常任务日志记录。

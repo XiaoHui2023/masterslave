@@ -17,6 +17,7 @@ import time
 from pathlib import Path
 
 from .control import control_socket_path
+from .task_environment import consume_launch, controller_environment
 
 
 def _descendants(pid: int) -> set[int]:
@@ -80,11 +81,13 @@ def own(command: list[str], directory: Path) -> int:
     control.bind(str(control_path))
     os.chmod(control_path, 0o600)
     control.settimeout(0.05)
-    environment = os.environ.copy()
-    for key in ("LOCALFLOW_INTERNAL_MODE", "LOCALFLOW_PROCESS_OWNER"):
-        environment.pop(key, None)
+    launch_path = directory / "launch.json"
+    launch = consume_launch(launch_path) if launch_path.is_file() else {
+        "argv": command, "executable": command[0], "environment": controller_environment(),
+    }
+    environment = launch["environment"]
     try:
-        primary = subprocess.Popen(command, env=environment, start_new_session=True)
+        primary = subprocess.Popen(launch["argv"], executable=launch["executable"], env=environment, start_new_session=True)
     except OSError as exc:
         (directory / "ready.tmp").write_text(json.dumps({"error": str(exc)}))
         (directory / "ready.tmp").replace(directory / "ready")

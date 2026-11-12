@@ -1238,6 +1238,32 @@
       "evidence": "quality/evidence/durable-runtime/research.json",
       "status": "passed",
       "claim_scope": "source Linux lease/space/cleanup tests and old public frozen500 baseline; final frozen LTS runtime matrix remains a separate required CI stage; actual offline host unvisited"
+    },
+    {
+      "metric": "QM-080",
+      "requirement": [
+        "RQ-206"
+      ],
+      "owner": "terminal-login-profile",
+      "test": "tests_v2/test_task_environment_policy.py;tests_v2/test_runtime_cache.py;tests_target/test_task_environment.py;tools/reproduce_task_environment.py",
+      "oracle": "true csh/tcsh login and exported environment red cases, both backend profiles/cwd/optout/raw argv; private transport, manager unchanged and A/B/A instance isolation; final LTS executable environment matrix",
+      "mutant": "always use -ic or -lic; consume task stdin for login boot",
+      "evidence": "quality/evidence/shell-environment/research.json",
+      "status": "passed",
+      "claim_scope": "source focused22 and HTTP A/B/A with native manager and both backends; final frozen LTS matrix is a separate required release stage; offline real EDA not accessed"
+    },
+    {
+      "metric": "QM-081",
+      "requirement": [
+        "RQ-207"
+      ],
+      "owner": "instance-task-environment",
+      "test": "tests_v2/test_task_environment_policy.py;tests_v2/test_runtime_cache.py;tests_target/test_task_environment.py;tools/reproduce_task_environment.py",
+      "oracle": "true csh/tcsh login and exported environment red cases, both backend profiles/cwd/optout/raw argv; private transport, manager unchanged and A/B/A instance isolation; final LTS executable environment matrix",
+      "mutant": "trust manager env, import globally, or pass private loader lib/tmp into user task",
+      "evidence": "quality/evidence/shell-environment/research.json",
+      "status": "passed",
+      "claim_scope": "source focused22 and HTTP A/B/A with native manager and both backends; final frozen LTS matrix is a separate required release stage; offline real EDA not accessed"
     }
   ]
 }

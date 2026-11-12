@@ -52,6 +52,8 @@ export async function assertFloatingSurface(surface, { inset = 3, viewportPaddin
 }
 
 export async function assertTooltipInteraction(page, trigger, expectedText) {
+  // Establish a fresh pointer entry even after Escape dismissed this trigger.
+  await page.mouse.move(0, 0);
   await trigger.hover();
   const before = await trigger.boundingBox();
   const pageWidthBefore = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -81,6 +83,8 @@ export async function assertTooltipInteraction(page, trigger, expectedText) {
     await page.keyboard.press("Escape");
     await expect(surface).toHaveCount(0);
     await expect(trigger).toBeVisible();
+    // Repeated checks may start with this trigger already focused.
+    await trigger.evaluate((node) => node.blur());
     await trigger.focus();
     await expect(surface).toBeVisible();
     describedBy = await trigger.getAttribute("aria-describedby");

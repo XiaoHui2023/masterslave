@@ -1,6 +1,7 @@
 """Private extraction storage leased by the frozen loader process family."""
 from __future__ import annotations
 
+import json
 import logging
 import os
 import shutil
@@ -82,6 +83,17 @@ def ensure_durable_runtime(state_root: Path) -> None:
     fcntl.flock(fd, fcntl.LOCK_EX)
     os.set_inheritable(fd, True)
     env = dict(os.environ)
+    if "LOCALFLOW_RUNTIME_USER_TEMPDIRS" not in env:
+        env["LOCALFLOW_RUNTIME_USER_TEMPDIRS"] = json.dumps({
+            key: env.get(key) for key in ("TMPDIR", "TMP", "TEMP")
+        })
+    # A fresh PyInstaller loader must see the user's library search path,
+    # otherwise its next *_ORIG snapshot would capture the old _MEI path.
+    original_library_path = env.pop("LD_LIBRARY_PATH_ORIG", None)
+    if original_library_path is None:
+        env.pop("LD_LIBRARY_PATH", None)
+    else:
+        env["LD_LIBRARY_PATH"] = original_library_path
     env.update({"TMPDIR": str(bundle), "TMP": str(bundle), "TEMP": str(bundle),
                 "PYINSTALLER_RESET_ENVIRONMENT": "1", _LEASE_ENV: str(fd),
                 _BUNDLE_ENV: str(bundle), ROOT_ENV: str(state_root)})

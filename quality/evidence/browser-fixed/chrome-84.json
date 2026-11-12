@@ -4,7 +4,7 @@
   "browser_name": "chrome",
   "browser_version": "84.0.4147.105",
   "operating_system": "ubuntu-container",
-  "base_url": "http://192.168.1.118:47492",
+  "base_url": "http://192.168.1.118:28692",
   "source_commit": null,
   "boot_errors": [],
   "console_errors": [],

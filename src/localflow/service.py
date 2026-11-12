@@ -414,7 +414,7 @@ class TaskService:
                 from .control import control_socket_path
 
                 control_socket_path(self.root, task_id).unlink(missing_ok=True)
-            for suffix in (".json", ".exit", ".sock"):
+            for suffix in (".json", ".exit", ".sock", ".env.json"):
                 candidate = (instances / f"{task_id}{suffix}").resolve()
                 if candidate.parent == instances:
                     candidate.unlink(missing_ok=True)

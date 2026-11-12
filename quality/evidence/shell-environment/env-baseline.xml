@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="0" tests="3" time="1.318" timestamp="2026-11-12T03:38:43.543662+00:00" hostname="3ad3218ae926"><testcase classname="tests_target.test_task_environment" name="test_login_file_and_cshrc_are_loaded_before_command[/bin/csh]" time="0.242"><failure message="AssertionError: assert ['cshrc-value'] == ['login-value', 'cshrc-value']&#10;  &#10;  At index 0 diff: 'cshrc-value' != 'login-value'&#10;  Right contains one more item: 'cshrc-value'&#10;  Use -v to get more diff">tmp_path = PosixPath('/tmp/pytest-of-localflow/pytest-1/test_login_file_and_cshrc_are_0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7fbfed1b3ec0&gt;
+shell = '/bin/csh'
+
+    @pytest.mark.parametrize("shell", ["/bin/csh", "/bin/tcsh"])
+    @pytest.mark.asyncio
+    async def test_login_file_and_cshrc_are_loaded_before_command(tmp_path, monkeypatch, shell):
+        if not Path(shell).exists():
+            pytest.skip("selected C shell is not installed")
+        home, project, root = (tmp_path / name for name in ("home", "project", "state"))
+        home.mkdir(); project.mkdir(); initialize_root(root)
+        (home / ".cshrc").write_text("setenv LF_QA_CSHRC cshrc-value\n")
+        (home / ".login").write_text(f"setenv LF_QA_LOGIN login-value\ncd {home}\n")
+        monkeypatch.setenv("HOME", str(home)); monkeypatch.setenv("SHELL", shell)
+        store = Store(root / "runtime/localflow.db")
+        service = TaskService(root, store, SubprocessExecutor())
+        task = service.submit(TaskCreate(name="login-profile", working_directory=str(project),
+                                        command="/usr/bin/printenv LF_QA_LOGIN LF_QA_CSHRC &gt; env.txt; pwd &gt; cwd.txt"))
+        await service.start()
+        try:
+            result = await finished(store, task)
+            assert result.state == "succeeded"
+&gt;           assert (project / "env.txt").read_text().splitlines() == ["login-value", "cshrc-value"]
+E           AssertionError: assert ['cshrc-value'] == ['login-value', 'cshrc-value']
+E             
+E             At index 0 diff: 'cshrc-value' != 'login-value'
+E             Right contains one more item: 'cshrc-value'
+E             Use -v to get more diff
+
+work/tests_target/test_task_environment.py:49: AssertionError</failure></testcase><testcase classname="tests_target.test_task_environment" name="test_login_file_and_cshrc_are_loaded_before_command[/bin/tcsh]" time="0.206"><failure message="AssertionError: assert ['cshrc-value'] == ['login-value', 'cshrc-value']&#10;  &#10;  At index 0 diff: 'cshrc-value' != 'login-value'&#10;  Right contains one more item: 'cshrc-value'&#10;  Use -v to get more diff">tmp_path = PosixPath('/tmp/pytest-of-localflow/pytest-1/test_login_file_and_cshrc_are_1')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7fbfed20a1b0&gt;
+shell = '/bin/tcsh'
+
+    @pytest.mark.parametrize("shell", ["/bin/csh", "/bin/tcsh"])
+    @pytest.mark.asyncio
+    async def test_login_file_and_cshrc_are_loaded_before_command(tmp_path, monkeypatch, shell):
+        if not Path(shell).exists():
+            pytest.skip("selected C shell is not installed")
+        home, project, root = (tmp_path / name for name in ("home", "project", "state"))
+        home.mkdir(); project.mkdir(); initialize_root(root)
+        (home / ".cshrc").write_text("setenv LF_QA_CSHRC cshrc-value\n")
+        (home / ".login").write_text(f"setenv LF_QA_LOGIN login-value\ncd {home}\n")
+        monkeypatch.setenv("HOME", str(home)); monkeypatch.setenv("SHELL", shell)
+        store = Store(root / "runtime/localflow.db")
+        service = TaskService(root, store, SubprocessExecutor())
+        task = service.submit(TaskCreate(name="login-profile", working_directory=str(project),
+                                        command="/usr/bin/printenv LF_QA_LOGIN LF_QA_CSHRC &gt; env.txt; pwd &gt; cwd.txt"))
+        await service.start()
+        try:
+            result = await finished(store, task)
+            assert result.state == "succeeded"
+&gt;           assert (project / "env.txt").read_text().splitlines() == ["login-value", "cshrc-value"]
+E           AssertionError: assert ['cshrc-value'] == ['login-value', 'cshrc-value']
+E             
+E             At index 0 diff: 'cshrc-value' != 'login-value'
+E             Right contains one more item: 'cshrc-value'
+E             Use -v to get more diff
+
+work/tests_target/test_task_environment.py:49: AssertionError</failure></testcase><testcase classname="tests_target.test_task_environment" name="test_systemd_job_inherits_controller_environment_not_manager" time="0.448"><failure message="AssertionError: assert [None, 'stale'] == ['controller ...ine=ok', None]&#10;  &#10;  At index 0 diff: None != 'controller path:含空格\nsecond line=ok'&#10;  Use -v to get more diff">tmp_path = PosixPath('/tmp/pytest-of-localflow/pytest-1/test_systemd_job_inherits_cont0')
+monkeypatch = &lt;_pytest.monkeypatch.MonkeyPatch object at 0x7fbfed209160&gt;
+
+    @pytest.mark.asyncio
+    async def test_systemd_job_inherits_controller_environment_not_manager(tmp_path, monkeypatch):
+        if subprocess.run(["systemctl", "--user", "show-environment"], capture_output=True).returncode:
+            pytest.skip("user manager unavailable")
+        root = tmp_path / "state"; initialize_root(root)
+        monkeypatch.setenv("LF_QA_EDA", "controller path:含空格\nsecond line=ok")
+        subprocess.run(["systemctl", "--user", "set-environment", "LF_QA_MANAGER_ONLY=stale"], check=True)
+        script = "import os,json;from pathlib import Path;Path('environment.json').write_text(json.dumps([os.getenv('LF_QA_EDA'),os.getenv('LF_QA_MANAGER_ONLY')]))"
+        store = Store(root / "runtime/localflow.db")
+        executor = SystemdExecutor(root)
+        service = TaskService(root, store, executor)
+        task = service.submit(TaskCreate(name="controller-environment", working_directory=str(root), command=[sys.executable, "-c", script]))
+        await service.start()
+        try:
+            assert (await finished(store, task)).state == "succeeded"
+&gt;           assert json.loads((root / "environment.json").read_text()) == [os.environ["LF_QA_EDA"], None]
+E           AssertionError: assert [None, 'stale'] == ['controller ...ine=ok', None]
+E             
+E             At index 0 diff: None != 'controller path:含空格\nsecond line=ok'
+E             Use -v to get more diff
+
+work/tests_target/test_task_environment.py:70: AssertionError</failure></testcase></testsuite></testsuites>

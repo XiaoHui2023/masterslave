@@ -19,6 +19,7 @@ from typing import Protocol
 from .control import control_socket_path
 from .log_files import BoundedLogWriter, lifecycle_line
 from .models import TaskRecord, command_for_log
+from .task_environment import controller_environment, shell_launch, write_private_json
 
 logger = logging.getLogger(__name__)
 
@@ -85,7 +86,7 @@ class SubprocessExecutor:
             log.write(lifecycle_line("executor.start_failed", error=str(error)))
             log.close()
             raise error
-        kwargs: dict[str, object] = {}
+        kwargs: dict[str, object] = {"env": controller_environment()}
         if os.name == "nt":
             kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
         else:
@@ -94,6 +95,8 @@ class SubprocessExecutor:
         command = list(task.command)
         if sys.platform == "linux":
             owner = tempfile.TemporaryDirectory(prefix="lf-owner-", dir=log_path.parent)
+            launch = shell_launch(task.command, bool(task.custom.get("_shell_login")))
+            write_private_json(Path(owner.name) / "launch.json", {**launch, "environment": controller_environment()})
             kwargs["env"] = {
                 **os.environ, "LOCALFLOW_PROCESS_OWNER": owner.name,
                 "LOCALFLOW_INTERNAL_MODE": "process-owner",
@@ -121,6 +124,8 @@ class SubprocessExecutor:
             else:
                 for source_file in task.custom.get("_source_files", []):
                     log.write(lifecycle_line("process.source", path=str(source_file)))
+            if "_shell_login" in task.custom and owner is not None:
+                log.write(lifecycle_line("process.shell", shell=task.command[0], mode=launch["shell_mode"]))
             log.write(lifecycle_line("process.command", cwd=str(workdir), command=shown_command))
             process = await asyncio.create_subprocess_exec(
                 *command,
@@ -324,10 +329,14 @@ class SystemdExecutor:
         descriptor = self.root / "runtime" / "instances" / f"{task.id}.json"
         descriptor.parent.mkdir(parents=True, exist_ok=True)
         payload = task.model_dump(mode="json")
+        environment_path = descriptor.with_suffix(".env.json")
+        launch = shell_launch(task.command, bool(task.custom.get("_shell_login")))
+        write_private_json(environment_path, {**launch, "environment": controller_environment()})
         payload["_localflow"] = {
             "task_log_max_bytes": self.task_log_max_bytes,
             "keep_free_bytes": self.keep_free_bytes,
             "unit": unit,
+            "environment_path": str(environment_path),
         }
         descriptor.write_text(json.dumps(payload), encoding="utf-8")
         os.chmod(descriptor, 0o600)
@@ -384,6 +393,7 @@ class SystemdExecutor:
                         stderr.decode(errors="replace").strip() or "systemd-run failed"
                     )
             except BaseException as exc:
+                environment_path.unlink(missing_ok=True)
                 log.write(
                     lifecycle_line("executor.start_failed", error=f"{type(exc).__name__}: {exc}")
                 )

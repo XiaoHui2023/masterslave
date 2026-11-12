@@ -2,7 +2,7 @@ ARG UBUNTU_VERSION=22.04
 FROM ubuntu:${UBUNTU_VERSION}
 ENV DEBIAN_FRONTEND=noninteractive container=docker
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends systemd systemd-sysv dbus-user-session python3 sudo \
+    && apt-get install -y --no-install-recommends systemd systemd-sysv dbus-user-session python3 sudo csh tcsh \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 STOPSIGNAL SIGRTMIN+3
 CMD ["/sbin/init"]

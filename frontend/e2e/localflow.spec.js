@@ -384,6 +384,12 @@ async function runAcceptance(page) {
     .locator(".inspection-state");
   await expect(unavailablePath).toHaveAttribute("aria-label", "路径不存在");
   await assertTooltipInteraction(page, unavailablePath, "找不到 Case 目录");
+  // Escape leaves the pointer parked on the trigger; the oracle must re-enter.
+  await unavailablePath.hover();
+  await expect(page.getByRole("tooltip").filter({ hasText: "找不到 Case 目录" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
+  await assertTooltipInteraction(page, unavailablePath, "找不到 Case 目录");
   const helloConfig = page.locator(
     '[data-file="config/command/hello-world.yaml"]',
   );

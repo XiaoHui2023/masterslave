@@ -16,6 +16,7 @@ from pathlib import Path
 from .control import control_socket_path
 from .log_files import BoundedLogWriter, lifecycle_line
 from .models import command_for_log
+from .task_environment import consume_launch, controller_environment
 
 
 def supervise(root: Path, task_id: str) -> int:
@@ -25,10 +26,15 @@ def supervise(root: Path, task_id: str) -> int:
     log_path = root / "logs" / task_id / "output.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)
     limits = task.get("_localflow", {})
+    environment_path = limits.get("environment_path")
+    launch = consume_launch(Path(environment_path)) if environment_path else {
+        "argv": task["command"], "executable": task["command"][0],
+        "environment": controller_environment(),
+    }
     child_pid, master = pty.fork()
     if child_pid == 0:
         os.chdir(task["working_directory"])
-        os.execvp(task["command"][0], task["command"])
+        os.execvpe(launch["executable"], launch["argv"], launch["environment"])
 
     def forward(signum: int, _frame: object) -> None:
         with suppress(ProcessLookupError):
@@ -66,6 +72,8 @@ def supervise(root: Path, task_id: str) -> int:
         else:
             for source_file in task.get("custom", {}).get("_source_files", []):
                 log.write(lifecycle_line("process.source", path=str(source_file)))
+        if "_shell_login" in task.get("custom", {}):
+            log.write(lifecycle_line("process.shell", shell=task["command"][0], mode=launch.get("shell_mode", "legacy")))
         log.write(lifecycle_line("process.command", cwd=task["working_directory"], command=shown_command))
         log.write(lifecycle_line("process.started", pid=child_pid, terminal="pty"))
         while True:

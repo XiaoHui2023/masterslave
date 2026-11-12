@@ -43,6 +43,8 @@ def test_frozen_bootstrap_sets_private_tmpdir_and_independent_loader(tmp_path, m
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.delenv("LOCALFLOW_RUNTIME_LEASE_FD", raising=False)
     monkeypatch.delenv("STATICX_PROG_PATH", raising=False)
+    monkeypatch.setenv("LD_LIBRARY_PATH", "/tmp/_MEI-old")
+    monkeypatch.setenv("LD_LIBRARY_PATH_ORIG", "/tools/eda/lib")
     observed = {}
 
     def exec_probe(binary, argv, env):
@@ -50,6 +52,8 @@ def test_frozen_bootstrap_sets_private_tmpdir_and_independent_loader(tmp_path, m
         assert bundle.parent == tmp_path / "cache/bundles"
         assert bundle.stat().st_mode & 0o077 == 0
         assert env["PYINSTALLER_RESET_ENVIRONMENT"] == "1"
+        assert env["LD_LIBRARY_PATH"] == "/tools/eda/lib"
+        assert "LD_LIBRARY_PATH_ORIG" not in env
         assert os.get_inheritable(int(env["LOCALFLOW_RUNTIME_LEASE_FD"]))
         stream = (bundle / "lease").open("r+")
         with pytest.raises(BlockingIOError):

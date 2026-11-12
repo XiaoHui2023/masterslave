@@ -90,3 +90,9 @@ No mock-only result can satisfy a target-platform metric.
 - loader资源由实例cache/bundles租约持有，不能长期依赖系统tmp；初始bootstrap短暂解包与实际服务进程分别验路径。子任务独立loader必须重置PyInstaller环境并拥有独立租约。
 - per-loader TMPDIR各不相同，控制socket地址不能由该变量决定；优先/run/user，fallback用用户私有cache IPC，按实例hash隔离并随终态保留清理。
 - 冻结入口HTML只有一份有界快照；最终三LTS工具reproduce_runtime_storage.py覆盖入口丢失、assets、revision、新任务、500刷新RSS/FD和4次重启缓存。加速测试不能称物理长期实机测试。
+
+## 终端与控制器环境
+
+- 字符串任务csh/tcsh默认加载登录配置，tcsh原生argv0登录，BSDcsh显式login文件兼容；不能将-ic机械改-lic，也不能向任务stdin注入命令。原始argv保持原样，默认bash交互行为保留。
+- systemd服务环境来自manager，必须通过任务私有0600快照传递控制器导出环境并消费即删；禁止全局import-environment。冻结任务还原用户LD_LIBRARY_PATH与TMPDIR并过滤loader状态，启动loader自身仍保留其重入合同。
+- tools/reproduce_task_environment.py对最终制品验证双后端、两shell、双实例A/B/A、登录关闭与原始argv；CI三LTS均执行，不能以源测试代替。用户实际EDA安装/许可证未访问须明确边界。

@@ -1,0 +1,7 @@
+{
+  "scenario": "environment",
+  "binary_sha256": "cdcb7f8c15155ad48417db48a79bea31f3681af0580f120b786e7f20ead8521b",
+  "passed": false,
+  "actual_eda_installation": false,
+  "error": "AssertionError: {'LF_QA_EDA': None, 'LF_QA_MANAGER_ONLY': 'stale-manager', 'LD_LIBRARY_PATH': '/home/localflow/localflow-env-probe-st5g4fye/a/state/cache/bundles/run-4ozjum2d/_MEI00000519My8KwD:/tmp/_MEI0000050fIaOnLK', 'LM_LICENSE_FILE': None, 'TMPDIR': '/home/localflow/localflow-env-probe-st5g4fye/a/state/cache/bundles/run-4ozjum2d'}"
+}

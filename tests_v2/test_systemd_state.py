@@ -61,7 +61,10 @@ async def test_systemd_launch_options_match_client_capabilities(monkeypatch, tmp
     ))
     executor = SystemdExecutor(tmp_path)
     await executor.start(task, tmp_path / "output.log")
-    await executor.start(task, tmp_path / "output.log")
+    another = store.create_task("probe-second", TaskCreate(
+        name="probe-second", working_directory=str(tmp_path), command=["true"],
+    ))
+    await executor.start(another, tmp_path / "output.log")
     assert sum(command[-1] == "--version" for command in commands) == 1
     for command in commands[1:]:
         assert ("--collect" in command) == (version >= 236)
