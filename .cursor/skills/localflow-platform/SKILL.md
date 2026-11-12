@@ -94,6 +94,10 @@ No mock-only result can satisfy a target-platform metric.
 ## 终端与控制器环境
 
 - 登录环境是实例级默认能力，与command形态无关；首个任务有界准备、并发共用且缓存，失败不静默回退。无shell_login开关，旧字段仅兼容忽略。直接argv不改，任务source/cwd/交互语义保留。
-- 探测独占自己的有限stdin，csh/tcsh原生-l；BSDcsh变量名展开最长20字符。探测子树复用原owner，10秒、1MiB及取消清理只用于探测，不传播给业务任务。
+- 探测独占自己的有限stdin，csh/tcsh原生-l；BSDcsh变量名展开最长20字符。探测子树复用原owner，10秒、1MiB管道捕获及取消清理只用于探测，不修改登录进程全局文件写入限制。
 - systemd经私有0600启动快照取得同一环境并消费即删，禁止全局import-environment。冻结loader状态、库路径及用户临时目录仍由task_environment统一恢复。
 - reproduce_task_environment.py在最终制品验证双后端、双登录shell、直接argv/字符串、A/B/A、一次缓存、空登录失败不执行用户任务和隐私；CI三LTS必跑。现场EDA/许可证未访问须明确边界。
+
+- 探测目录以boot/PID/出生代次命名，创建和维护复用同一孤儿回收函数；活跃controller/owner受保护，跨boot不能只比PID。探测信封缺失不得回退成用户命令；强杀用真实controller PID，不能用staticx wrapper PID冒充。最终环境工具必须验证异常中断后的目录回收。
+
+- 采集用随机边界包裹NUL环境帧，stdout限内存但保持排空，owner清理时读任务受shield保护；不能用RLIMIT_FSIZE把采集体积限制施加给用户profile的其它文件。最终制品验证profile写2MiB完整保留。

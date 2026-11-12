@@ -1,0 +1,7 @@
+{
+  "baseline": "511c6fa",
+  "expected_file_bytes": 2097152,
+  "actual_file_bytes": 1048576,
+  "reproduced": true,
+  "observed_before_fixture_cleanup": true
+}

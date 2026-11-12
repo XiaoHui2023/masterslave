@@ -1266,11 +1266,11 @@
       "claim_scope": "current source focused33, including direct argv red-to-green and always-on login; final frozen and publication separately required; actual offline EDA unvisited"
     },
     {
-      "oracle": "direct executable receives native login environment; cached resolution is bounded and owned, independent of command",
+      "oracle": "direct executable receives native login environment; cached resolution is bounded and owned, independent of command; actual controller crash orphan red, generational GC/startup/maintain, active generation protection, boot/PID reuse and missing-envelope side-effect rejection; global profile writes2MiB preserved while captured bytes stay bounded",
       "mutant": "only shell strings load login, retry every task, silently fall back, or leak probe children/files",
       "evidence": "quality/evidence/default-environment/research.json",
       "status": "passed",
-      "claim_scope": "source focused real Ubuntu passed; final frozen LTS and publication are separate required stages",
+      "claim_scope": "source cleanup helper real Linux and prior full env passed; current full CI and final LTS restart probe reclamation required separately",
       "metric": "QM-082",
       "requirement": [
         "RQ-206",

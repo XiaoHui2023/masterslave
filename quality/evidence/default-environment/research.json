@@ -62,5 +62,33 @@
     "scope": "real Bash/tcsh env and family owner; unchanged selection only stubbed to avoid unrelated dependencies in ephemeral base image",
     "fix": "probe starts at account HOME; per-job PWD matches frozen cwd",
     "final_linux_targets": "3 shell relative source cases and updated raw-argv PWD assertions in required release CI"
+  },
+  "crash_recovery": {
+    "baseline": "511c6fa actual controller killed, 1 directory/90 bytes left after owner deadline",
+    "source": "cleanup-source-green.json real filesystem/process identities including boot collision, active preservation, PID reuse and symlink",
+    "owner_acquisition": "missing probe envelope returns before process acquisition; cd failure cannot write outside probe dir",
+    "integration": "same cleanup at first preparation and existing maintain; final CI full Linux and frozen restart scenario pending"
+  },
+  "profile_write_safety": {
+    "red": "profile-write-red.json public511c6fa truncated2MiB to1MiB",
+    "green": "stream-source-green.json real Bash/tcsh source capture preserves2MiB and rejects capture overrun",
+    "strategy": "bounded stdout reader plus random NUL environment frame; no global file limits; keep draining shielded reader while owner reaps",
+    "release_state": "511c6fa quarantined as prerelease; restore official status only after corrected final artifact checks"
+  },
+  "stream_edges": {
+    "evidence": "stream-edges-green.json",
+    "cases": [
+      "hung",
+      "flood",
+      "cancel"
+    ],
+    "fd_before": 7,
+    "fd_after": 7,
+    "scope": "real source process owner/capture, unchanged shell selection only stubbed; infinite stdout added to target parameterized regression"
+  },
+  "signal_isolation": {
+    "red": "signal-group-red.json observed probe owner shared controller group, no group signal was sent",
+    "green": "stream-signal-green.json owner isolated and hung/flood/cancel PID, directory and FD7->7 still pass",
+    "adopted": "start_new_session on probe owner, same mature process boundary as task owner; target cancel and final frozen crash case assert actual process groups"
   }
 }

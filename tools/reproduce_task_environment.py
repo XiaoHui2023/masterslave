@@ -5,8 +5,10 @@ import argparse
 import hashlib
 import json
 import os
+import signal
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 
 from reproduce_crash_recovery import Instance, until
@@ -69,7 +71,7 @@ def run(binary, output):
             home.mkdir()
             (home / ".cshrc").write_text("setenv LF_QA_RC rc-" + name + "\n")
             (home / "eda-settings.csh").write_text("setenv LF_QA_LOGIN login-" + name + "\n")
-            (home / ".login").write_text("source ./eda-settings.csh\ncd " + str(home) + "\n")
+            (home / ".login").write_text("source ./eda-settings.csh\n/usr/bin/head -c 2097152 /dev/zero > \"$home/profile-output.dat\"\ncd " + str(home) + "\n")
             instance = Instance(binary, root)
             instances.append(instance)
             homes.append(home)
@@ -90,6 +92,7 @@ def run(binary, output):
                               "LM_LICENSE_FILE": "27000@qa-private-" + name, "TMPDIR": str(instance.root / "scratch"),
                               "LF_QA_LOGIN": "login-" + name, "LF_QA_RC": "rc-" + name, "PWD": str(instance.root)}, actual
             assert json.loads((instance.root / "loader-keys.json").read_text()) == []
+            assert (homes[index] / "profile-output.dat").stat().st_size == 2097152
             assert "private-" + name not in json.dumps(task)
             assert "private-" + name not in (instance.state / "logs" / task["id"] / "output.log").read_text()
             assert not list((instance.state / "runtime/instances").glob("*.env.json"))
@@ -109,11 +112,31 @@ def run(binary, output):
                 (homes[0] / ".login").write_text("setenv LF_QA_LOGIN changed-after-cache\n")
                 submit(instance, "cached-direct-login", ["/usr/bin/python3", "-c", script], shell_login=False)
                 assert json.loads((instance.root / "actual-env.json").read_text())["LF_QA_LOGIN"] == "login-a"
-                (homes[0] / ".login").write_text("source ./eda-settings.csh\ncd " + str(homes[0]) + "\n")
+                (homes[0] / ".login").write_text("source ./eda-settings.csh\n/usr/bin/head -c 2097152 /dev/zero > \"$home/profile-output.dat\"\ncd " + str(homes[0]) + "\n")
                 submit(instance, "string-login", "/usr/bin/printenv LF_QA_LOGIN LF_QA_RC > shell.txt; pwd > cwd.txt", shell=shell)
                 assert (instance.root / "shell.txt").read_text().splitlines() == ["login-a", "rc-a"]
                 assert (instance.root / "cwd.txt").read_text().strip() == str(instance.root)
                 assert task["command"] == ["/usr/bin/python3", "-c", script]
+        # Kill the actual frozen controller, not its outer staticx wrapper.
+        instance = instances[0]
+        instance.shutdown()
+        (homes[0] / ".bash_profile").write_text("sleep 60\n")
+        launch(instance, homes[0], "private-a", shell="/bin/bash")
+        instance.request("/api/v1/tasks", {"name": "probe-crash", "working_directory": str(instance.root),
+                                          "command": ["/usr/bin/true"]})
+        parent = instance.state / "runtime/environment"
+        until(lambda: bool(list(parent.glob("probe-*/ready"))), 10)
+        abandoned = list(parent.glob("probe-*"))
+        probe_ready = json.loads(next(parent.glob("probe-*/ready")).read_text())
+        assert os.getpgid(probe_ready["owner"]) != os.getpgid(instance.pid)
+        os.kill(instance.pid, signal.SIGKILL)
+        instance.process.wait(timeout=5)
+        time.sleep(12)  # owner deadline completes before reclamation is measured
+        (homes[0] / ".bash_profile").write_text("export LF_QA_LOGIN=login-a\n")
+        launch(instance, homes[0], "private-a", shell="/bin/bash")
+        submit(instance, "after-probe-crash", ["/usr/bin/python3", "-c", script])
+        assert all(not path.exists() for path in abandoned)
+        assert json.loads((instance.root / "actual-env.json").read_text())["LF_QA_LOGIN"] == "login-a"
         # Empty successful login must fail preparation, never execute a user job.
         instance = instances[0]
         instance.shutdown()
@@ -132,7 +155,7 @@ def run(binary, output):
                         backends=["systemd", "subprocess"], library_path_restored=True,
                         loader_state_absent=True, manager_unchanged=True,
                         private_values_absent_from_public_task_and_log=True,
-                        environment_file_consumed=True, command_independent_login=True, relative_login_source_from_home=True, working_directory_environment=True, instance_cache=True,
+                        environment_file_consumed=True, command_independent_login=True, profile_file_writes_preserved=True, relative_login_source_from_home=True, working_directory_environment=True, instance_cache=True, crash_restart_probe_cleanup=True, probe_signal_group_isolated=True,
                         empty_login_fails_before_user_command=True, no_public_environment_switch=True,
                         product_assertions_before_cleanup=True, passed=True)
     except Exception as exc:

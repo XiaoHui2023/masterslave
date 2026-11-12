@@ -28,6 +28,7 @@ from .models import (
 )
 from .settings import LoggingSettings, RetentionSettings
 from .storage import Store
+from .task_environment import cleanup_environment_probes
 from .terminal_windows import terminal_window
 
 logger = logging.getLogger(__name__)
@@ -368,6 +369,7 @@ class TaskService:
             self._wake.clear()
 
     def maintain(self, now: datetime | None = None) -> dict[str, int]:
+        cleanup_environment_probes(self.root)
         now = now or datetime.now(UTC)
         task_before = (now - timedelta(days=self.retention.task_days)).isoformat()
         event_before = task_before

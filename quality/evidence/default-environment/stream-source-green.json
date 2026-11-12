@@ -1,0 +1,18 @@
+[
+  {
+    "profile_file_preserved": true,
+    "capture_limit": true,
+    "shell": "bash",
+    "expected": "from-home",
+    "actual": "from-home",
+    "selection_only_stubbed": true
+  },
+  {
+    "profile_file_preserved": true,
+    "capture_limit": true,
+    "shell": "tcsh",
+    "expected": "from-home",
+    "actual": "from-home",
+    "selection_only_stubbed": true
+  }
+]

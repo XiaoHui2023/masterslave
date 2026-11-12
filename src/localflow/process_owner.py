@@ -18,7 +18,7 @@ from contextlib import nullcontext
 from pathlib import Path
 
 from .control import control_socket_path
-from .task_environment import consume_launch, controller_environment
+from .task_environment import PROBE_NAME, consume_launch, controller_environment, process_start
 
 
 def _descendants(pid: int) -> set[int]:
@@ -85,6 +85,13 @@ def owner_bootstrap(command: list[str], directory: Path, state_root: Path) -> tu
 
 
 def own(command: list[str], directory: Path) -> int:
+    launch_path = directory / "launch.json"
+    try:
+        launch = consume_launch(launch_path)
+    except FileNotFoundError:
+        if PROBE_NAME.fullmatch(directory.name):
+            return 127
+        launch = {"argv": command, "executable": command[0], "environment": controller_environment()}
     libc = ctypes.CDLL(None, use_errno=True)
     if libc.prctl(36, 1, 0, 0, 0) != 0:  # PR_SET_CHILD_SUBREAPER
         raise OSError(ctypes.get_errno(), "cannot establish task-family ownership")
@@ -93,29 +100,20 @@ def own(command: list[str], directory: Path) -> int:
     control.bind(str(control_path))
     os.chmod(control_path, 0o600)
     control.settimeout(0.05)
-    launch_path = directory / "launch.json"
-    launch = consume_launch(launch_path) if launch_path.is_file() else {
-        "argv": command, "executable": command[0], "environment": controller_environment(),
-    }
     environment = launch["environment"]
-    def probe_limits() -> None:
-        import resource
-
-        limit = int(launch["file_size_limit"])
-        os.umask(0o077)
-        resource.setrlimit(resource.RLIMIT_FSIZE, (limit, limit))
-
     try:
         with open(launch["input_path"], "rb") if launch.get("input_path") else nullcontext(None) as input_stream:
             primary = subprocess.Popen(
                 launch["argv"], executable=launch["executable"], env=environment, start_new_session=True,
-                **({"stdin": input_stream, "preexec_fn": probe_limits} if input_stream else {}),
+                **({"stdin": input_stream} if input_stream else {}),
             )
     except OSError as exc:
-        (directory / "ready.tmp").write_text(json.dumps({"error": str(exc)}))
-        (directory / "ready.tmp").replace(directory / "ready")
-        control.close()
-        control_path.unlink(missing_ok=True)
+        try:
+            (directory / "ready.tmp").write_text(json.dumps({"error": str(exc)}))
+            (directory / "ready.tmp").replace(directory / "ready")
+        finally:
+            control.close()
+            control_path.unlink(missing_ok=True)
         return 127
     deadline = time.monotonic() + float(launch["timeout_seconds"]) if launch.get("timeout_seconds") else None
     timed_out = False
@@ -132,7 +130,7 @@ def own(command: list[str], directory: Path) -> int:
     force = False
     drained = False
     try:
-        (directory / "ready.tmp").write_text(json.dumps({"pid": primary.pid, "owner": os.getpid()}))
+        (directory / "ready.tmp").write_text(json.dumps({"pid": primary.pid, "owner": os.getpid(), "owner_start": process_start(os.getpid())}))
         (directory / "ready.tmp").replace(directory / "ready")
         while True:
             if deadline is not None and time.monotonic() >= deadline:

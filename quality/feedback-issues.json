@@ -684,6 +684,71 @@
       },
       "resolution_evidence": "quality/evidence/default-environment/research.json",
       "resolution_scope": "current native source checks and real HTTP; final frozen/publication separately required before final delivery"
+    },
+    {
+      "id": "LF-ENV-004",
+      "summary": "控制器在登录探测期间被强杀后目录未回收",
+      "actual": "511c6fa公开二进制actual controller SIGKILL、owner期限结束后保留1目录90字节，观察发生在fixture清理前",
+      "expected": "按boot/PID出生代次回收孤儿探测目录，保护活跃owner并拒绝元数据缺失的业务命令回退；无新开关或timer",
+      "status": "resolved",
+      "owner_paths": [
+        "src/localflow/task_environment.py",
+        "src/localflow/process_owner.py",
+        "src/localflow/service.py"
+      ],
+      "entrypoint": {
+        "kind": "public_api_and_actual_controller_kill",
+        "description": "published binary actual controller PID differs from staticx wrapper"
+      },
+      "reproduction_attempts": [
+        {
+          "result": "reproduced",
+          "evidence": "quality/evidence/default-environment/crash-red.json",
+          "method": "actual published controller SIGKILL, owner deadline completion, observation before cleanup"
+        }
+      ],
+      "runner_paths": [
+        "tests_target/test_task_environment.py",
+        "tools/reproduce_task_environment.py",
+        ".github/workflows/release.yml"
+      ],
+      "oracle": {
+        "description": "private directories reclaimed across restart; active generations preserved; boot/PID reuse and symlink boundaries; no missing-envelope fallback"
+      },
+      "resolution_evidence": "quality/evidence/default-environment/research.json",
+      "resolution_scope": "native cleanup source helper passed, source integration and final frozen restart scenario required before final delivery"
+    },
+    {
+      "id": "LF-ENV-005",
+      "summary": "环境探测的全局文件大小限制截断登录脚本文件",
+      "actual": "511c6fa隔离登录脚本要求写2MiB，实际仅1MiB；公开自然制品已复现且观察在fixture清理前",
+      "expected": "只限制环境采集内存与时长，不修改登录进程全局文件写入上限；噪声分帧、取消时排空管道",
+      "status": "resolved",
+      "owner_paths": [
+        "src/localflow/task_environment.py",
+        "src/localflow/process_owner.py"
+      ],
+      "entrypoint": {
+        "kind": "public_api",
+        "description": "published default environment preparation with profile writing2MiB"
+      },
+      "reproduction_attempts": [
+        {
+          "result": "reproduced",
+          "evidence": "quality/evidence/default-environment/profile-write-red.json",
+          "method": "actual public511c6fa and unchanged direct true job"
+        }
+      ],
+      "runner_paths": [
+        "tests_target/test_task_environment.py",
+        "tools/reproduce_task_environment.py",
+        ".github/workflows/release.yml"
+      ],
+      "oracle": {
+        "description": "2MiB profile output file remains exact while environment capture limit is enforced; no RLIMIT_FSIZE manipulation"
+      },
+      "resolution_evidence": "quality/evidence/default-environment/research.json",
+      "resolution_scope": "real Bash/tcsh source environment and owner confirmed2MiB preservation plus capture overflow rejection; full CI/final frozen separately required"
     }
   ]
 }

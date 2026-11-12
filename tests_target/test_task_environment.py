@@ -185,7 +185,7 @@ async def test_direct_program_gets_login_environment_without_command_rewrite(tmp
         store.close()
 
 
-@pytest.mark.parametrize("profile", ["exit 1", "exit 0", "sleep 60"])
+@pytest.mark.parametrize("profile", ["exit 1", "exit 0", "sleep 60", "yes noisy-output"])
 @pytest.mark.asyncio
 async def test_failed_empty_or_hung_login_is_bounded_and_not_cached_as_success(tmp_path, monkeypatch, profile):
     from localflow import task_environment
@@ -251,6 +251,13 @@ async def test_cancelled_environment_probe_reaps_its_owned_family(tmp_path, monk
         await asyncio.sleep(0.02)
     assert (home / "probe.pid").exists()
     pid = int((home / "probe.pid").read_text())
+    for _ in range(100):
+        receipts = list((tmp_path / "state/runtime/environment").glob("probe-*/ready"))
+        if receipts:
+            break
+        await asyncio.sleep(0.01)
+    ready = json.loads(receipts[0].read_text())
+    assert os.getpgid(ready["owner"]) != os.getpgrp()
     pending.cancel()
     with pytest.raises(asyncio.CancelledError):
         await pending
@@ -272,3 +279,84 @@ async def test_login_relative_sources_start_in_home(tmp_path, monkeypatch, shell
     monkeypatch.setenv("SHELL", shell)
     value = await TaskEnvironment().get(tmp_path / "state")
     assert value["LF_QA_RELATIVE"] == "from-home"
+
+
+@pytest.mark.asyncio
+async def test_probe_cleanup_preserves_active_owners_and_ignores_symlinks(tmp_path):
+    from localflow.task_environment import cleanup_environment_probes, current_boot, process_start
+
+    parent = tmp_path / "runtime/environment"
+    parent.mkdir(parents=True)
+    identity = process_start(os.getpid())
+    boot = current_boot()
+    assert boot is not None
+    live = parent / f"probe-{boot}-{os.getpid()}-{identity}-abcdefgh"
+    live.mkdir()
+    dead = parent / f"probe-{boot}-999999999-1-abcdefgh"
+    dead.mkdir()
+    (dead / "environment.bin").write_bytes(b"private")
+    adopted = parent / f"probe-{boot}-999999999-1-ijklmnop"
+    adopted.mkdir()
+    (adopted / "ready").write_text(json.dumps({"owner": os.getpid(), "owner_start": identity}))
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "important").write_text("keep")
+    (parent / f"probe-{boot}-999999999-1-qrstuvwx").symlink_to(outside, target_is_directory=True)
+    previous_boot = ("0" if boot[0] != "0" else "1") + boot[1:]
+    rebooted = parent / f"probe-{previous_boot}-{os.getpid()}-{identity}-abcdefgh"
+    rebooted.mkdir()
+    (rebooted / "ready").write_text(json.dumps({"owner": os.getpid(), "owner_start": identity}))
+    malformed = parent / f"probe-{boot}-999999999-1-yyyyyyyy"
+    malformed.mkdir()
+    (malformed / "ready").write_text("[]")
+    assert cleanup_environment_probes(tmp_path) == 2
+    assert not rebooted.exists()
+    assert malformed.exists()
+    assert live.exists() and adopted.exists() and not dead.exists()
+    assert (outside / "important").read_text() == "keep"
+    (adopted / "ready").write_text(json.dumps({"owner": os.getpid(), "owner_start": "0"}))
+    assert cleanup_environment_probes(tmp_path) == 1
+    assert not adopted.exists() and live.exists()
+
+
+def test_existing_maintenance_reclaims_legacy_finished_probe(tmp_path):
+    initialize_root(tmp_path)
+    orphan = tmp_path / "runtime/environment/probe-abcdefgh"
+    orphan.mkdir(parents=True)
+    (orphan / "ready").write_text(json.dumps({"owner": 999999999}))
+    store = Store(tmp_path / "runtime/localflow.db")
+    service = TaskService(tmp_path, store, SubprocessExecutor())
+    try:
+        service.maintain()
+        assert not orphan.exists()
+    finally:
+        store.close()
+
+
+def test_missing_probe_envelope_cannot_fall_back_to_a_user_command(tmp_path, monkeypatch):
+    from localflow import process_owner
+    from localflow.task_environment import current_boot
+
+    directory = tmp_path / f"probe-{current_boot()}-999999999-1-abcdefgh"
+    directory.mkdir()
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("probe fallback reached process acquisition")
+
+    monkeypatch.setattr(process_owner.ctypes, "CDLL", forbidden)
+    assert process_owner.own(["/usr/bin/touch", str(tmp_path / "must-not-run")], directory) == 127
+    assert not (tmp_path / "must-not-run").exists()
+
+
+@pytest.mark.asyncio
+async def test_environment_capture_does_not_limit_profile_file_writes(tmp_path, monkeypatch):
+    from localflow.task_environment import TaskEnvironment
+
+    home = tmp_path / "home"
+    home.mkdir()
+    (home / ".bash_profile").write_text('/usr/bin/head -c 2097152 /dev/zero > "$HOME/profile-output.dat"\nexport LF_QA_LOGIN=ready\n')
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("SHELL", "/bin/bash")
+    value = await TaskEnvironment().get(tmp_path / "state")
+    assert value["LF_QA_LOGIN"] == "ready"
+    assert (home / "profile-output.dat").stat().st_size == 2097152

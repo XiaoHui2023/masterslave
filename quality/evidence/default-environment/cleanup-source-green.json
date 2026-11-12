@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "dead_generation_removed": true,
+  "legacy_finished_removed": true,
+  "active_controller_preserved": true,
+  "active_owner_preserved": true,
+  "reused_pid_not_adopted": true,
+  "symlink_not_followed": true,
+  "previous_boot_identity_not_adopted": true
+}

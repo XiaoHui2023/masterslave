@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "case": "hung",
+      "signal_group_isolated": null,
+      "passed": true,
+      "seconds": 1.287,
+      "pid_gone": true,
+      "private_directory_empty": true
+    },
+    {
+      "case": "flood",
+      "signal_group_isolated": null,
+      "passed": true,
+      "seconds": 1.26,
+      "pid_gone": true,
+      "private_directory_empty": true
+    },
+    {
+      "case": "cancel",
+      "signal_group_isolated": false,
+      "passed": true,
+      "seconds": 0.26,
+      "pid_gone": true,
+      "private_directory_empty": true
+    }
+  ],
+  "fd_before": 7,
+  "fd_after": 7,
+  "passed": true,
+  "selection_only_stubbed": true
+}

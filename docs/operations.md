@@ -81,3 +81,7 @@ sudo -u localflow ./localflow --workspace /srv/localflow --data /var/lib/localfl
 不要手工清理运行中的 `cache/bundles`。服务日志按文件大小轮转，任务历史和终态日志按保留期与总量清理，数据库与WAL受现有配额约束；长期任务日志默认保留完整内容并受磁盘保留空间保护。用户任务本身的磁盘、内存及CPU消耗仍由任务内容、并发设置和系统资源限制决定。
 
 EDA环境排查区分控制器基础环境、同账号登录配置、任务项目source和systemd manager四层。核心首次执行自动准备并缓存登录环境，服务日志 `task environment prepared` 仅报告数量和耗时，不记录值。`login environment preparation failed` 表示登录Shell失败、空/异常/超限结果或探测超时；任务不会继续以缺失环境运行。修正同账号登录配置后重启LocalFlow重新准备，不需要改command或开启选项。环境探测不会提供真实终端，登录配置中的阻塞输入、无限输出或长期后台子程序可能导致准备失败；Shell别名和非导出变量也不是可传递给直接程序的进程环境。其它终端后来的临时export/setenv不会反向更新已运行实例。不要全局import-environment污染其它实例。
+
+环境探测中控制器被强杀时，owner仍按期限回收探测进程；遗留私有目录在下一次准备或现有维护周期中按boot/PID出生代次回收。存活owner不被提前清理，历史无法确认归属的目录保留并告警；不要手工删除活跃探测目录。
+
+环境准备的体积限制仅作用于采集管道，登录脚本正常写文件不受额外RLIMIT_FSIZE限制。采集会持续排空有界缓冲，避免取消/输出超限时阻塞owner清理；脚本输出噪声与NUL环境帧分离，不写到业务日志。
